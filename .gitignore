@@ -1,0 +1,25 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Cached Adzuna responses
+.cache/
+
+# Never commit the assessment brief
+*.pdf
+
+# Local run outputs and remembered preferences
+runs/
+.data/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Evaluation: raw per-case results of every run (the report and baseline are committed)
+evals/experiments/

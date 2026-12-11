@@ -1,0 +1,10 @@
+langgraph>=1.2,<2
+langchain-core>=1.7,<2
+langchain-openai>=1.7,<2
+pydantic>=2.10,<3
+httpx>=0.28,<1
+python-dotenv>=1.0,<2
+pytest>=8
+langgraph-checkpoint-sqlite>=3.0,<4
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
