@@ -1,5 +1,6 @@
 import sqlite3
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
@@ -41,9 +42,18 @@ def default_deps(settings: Optional[Settings] = None) -> Deps:
     return Deps(llm=OpenRouterLLM(settings), search_tool=make_search_tool(client), settings=settings)
 
 
-def make_checkpointer() -> MemorySaver:
+def make_checkpointer(path: Optional[Path] = None) -> BaseCheckpointSaver:
     allowed = [(model.__module__, model.__name__) for model in STATE_MODELS]
-    return MemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=allowed))
+    serde = JsonPlusSerializer(allowed_msgpack_modules=allowed)
+    if path is None:
+        return MemorySaver(serde=serde)
+
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    saver = SqliteSaver(sqlite3.connect(str(path), check_same_thread=False), serde=serde)
+    saver.setup()
+    return saver
 
 
 def make_store(settings: Settings) -> BaseStore:

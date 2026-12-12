@@ -49,6 +49,7 @@ class Settings:
     cache_only: bool = False
 
     preferences_db: Path = PROJECT_ROOT / ".data" / "preferences.db"
+    checkpoint_db: Optional[Path] = PROJECT_ROOT / ".data" / "checkpoints.db"
 
     @classmethod
     def from_env(cls, require_keys: bool = True) -> "Settings":

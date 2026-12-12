@@ -12,13 +12,14 @@ from typing import Annotated, Any, Dict, Iterator, List, Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.store.base import BaseStore
 from langgraph.types import Command
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import PROJECT_ROOT
-from .graph import GRAPH_DIAGRAM, Deps, UsageCounter, build_graph, default_deps, make_store, run_config
+from .graph import GRAPH_DIAGRAM, Deps, UsageCounter, build_graph, default_deps, make_checkpointer, make_store, run_config
 from .models import ADZUNA_COUNTRIES, MarketBrief, UserPreferences
 from .outputs import default_out_dir, write_outputs
 from .progress import describe
@@ -86,10 +87,12 @@ def create_app(
     store: Optional[BaseStore] = None,
     runs_dir: Optional[Path] = None,
     static_dir: Optional[Path] = FRONTEND_DIST,
+    checkpointer: Optional[BaseCheckpointSaver] = None,
 ) -> FastAPI:
     deps = deps or default_deps()
     store = store if store is not None else make_store(deps.settings)
-    graph = build_graph(deps, store=store)
+    checkpointer = checkpointer or make_checkpointer(deps.settings.checkpoint_db)
+    graph = build_graph(deps, checkpointer=checkpointer, store=store)
     runs_dir = runs_dir or PROJECT_ROOT / "runs"
     brief_roots = {"runs": runs_dir, "samples": PROJECT_ROOT / "samples"}
     runs: Dict[str, RunInfo] = {}
@@ -104,6 +107,7 @@ def create_app(
         try:
             info.status, info.pause, info.error = "running", None, None
             config = run_config(info.run_id, info.usage)
+            config["metadata"] = {"user_id": info.user_id, "created": info.created}
             pause = None
             try:
                 for chunk in graph.stream(graph_input, config, context=ScoutContext(user_id=info.user_id, usage=info.usage), stream_mode="updates"):
@@ -130,11 +134,32 @@ def create_app(
             folder = runs_dir / default_out_dir(state).name
             write_outputs(state, folder)
             info.status, info.brief_id = "done", f"runs/{folder.name}"
+            checkpointer.delete_thread(info.run_id)
             yield _ndjson({"type": "done", "brief_id": info.brief_id})
         finally:
             if info.status == "running":
                 info.status = "stopped"
             info.lock.release()
+
+    def find_run(run_id: str) -> Optional[RunInfo]:
+        info = runs.get(run_id)
+        if info is not None or not _SAFE_NAME.match(run_id):
+            return info
+        snapshot = graph.get_state(run_config(run_id))
+        if not snapshot.values or not snapshot.next:
+            return None
+        waiting = [i.value for task in snapshot.tasks for i in task.interrupts]
+        saved = snapshot.metadata or {}
+        info = RunInfo(
+            run_id=run_id,
+            request=snapshot.values.get("raw_request", ""),
+            user_id=_clean_user(str(saved.get("user_id", "default"))),
+            created=str(saved.get("created") or snapshot.created_at or ""),
+            status="paused" if waiting else "stopped",
+            pause=waiting[0] if waiting else None,
+        )
+        runs[run_id] = info
+        return info
 
     @app.post("/api/runs")
     def start_run(body: StartRun) -> StreamingResponse:
@@ -154,7 +179,7 @@ def create_app(
 
     @app.post("/api/runs/{run_id}/resume")
     def resume_run(run_id: str, body: Resume) -> StreamingResponse:
-        info = runs.get(run_id)
+        info = find_run(run_id)
         if info is None:
             raise HTTPException(404, "Unknown run (the server may have restarted).")
         if info.status == "stopped":
@@ -169,7 +194,7 @@ def create_app(
 
     @app.get("/api/runs/{run_id}")
     def get_run(run_id: str) -> Dict[str, Any]:
-        info = runs.get(run_id)
+        info = find_run(run_id)
         if info is None:
             raise HTTPException(404, "Unknown run (the server may have restarted).")
         return info.public()

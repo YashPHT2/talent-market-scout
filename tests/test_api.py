@@ -13,8 +13,8 @@ from scout.tools import make_search_tool
 from .fakes import FakeAdzuna, FakeLLM, clear_intake, fresh_jobs, plan, unclear_intake
 
 
-def make_client(llm: FakeLLM, tmp_path, store=None) -> TestClient:
-    settings = Settings(openrouter_api_key="test", adzuna_app_id="id", adzuna_app_key="key", cache_dir=None)
+def make_client(llm: FakeLLM, tmp_path, store=None, checkpoint_db=None) -> TestClient:
+    settings = Settings(openrouter_api_key="test", adzuna_app_id="id", adzuna_app_key="key", cache_dir=None, checkpoint_db=checkpoint_db)
     adzuna = FakeAdzuna(fresh_jobs(40))
     client = AdzunaClient("id", "key", cache_dir=None, transport=adzuna.transport(), sleep=lambda _: None)
     deps = Deps(llm=llm, search_tool=make_search_tool(client), settings=settings)
@@ -122,3 +122,40 @@ def test_config_and_graph_endpoints(tmp_path):
     config = c.get("/api/config").json()
     assert len(config["countries"]) == 19 and config["offline"] is False
     assert "analyse_batch" in c.get("/api/graph").json()["mermaid"]
+
+
+def test_a_paused_run_survives_a_server_restart(tmp_path):
+    db = tmp_path / "checkpoints.db"
+    before = make_client(FakeLLM({IntakeAssessment: [unclear_intake()]}), tmp_path, checkpoint_db=db)
+    stream = events(before.post("/api/runs", json={"request": "Engineer, Texas", "user_id": "asha"}))
+    run_id = stream[0]["run_id"]
+    assert stream[-1]["type"] == "pause"
+
+    llm = FakeLLM(
+        {IntakeAssessment: [clear_intake("Software Engineer", "Austin", "us")], SearchPlan: [plan(["Software Engineer"], "Austin")]},
+        queries=[("Software Engineer", "Austin")],
+    )
+    after = make_client(llm, tmp_path, checkpoint_db=db)
+
+    saved = after.get(f"/api/runs/{run_id}").json()
+    assert saved["status"] == "paused" and saved["request"] == "Engineer, Texas" and saved["user_id"] == "asha"
+    assert [q["question"] for q in saved["pause"]["questions"]] == ["Which kind of engineer?", "All of Texas or one city?"]
+
+    resumed = events(after.post(f"/api/runs/{run_id}/resume", json={"answers": ["Software", "Austin"]}))
+    assert resumed[-1]["type"] == "done"
+    brief = after.get(f"/api/briefs/{resumed[-1]['brief_id']}").json()["brief"]
+    assert brief["role"] == "Software Engineer"
+    assert [qa["answer"] for qa in brief["run_notes"]["questions_asked"]] == ["Software", "Austin"]
+
+
+def test_a_finished_run_leaves_nothing_in_the_checkpoint_store(tmp_path):
+    db = tmp_path / "checkpoints.db"
+    llm = FakeLLM({IntakeAssessment: [clear_intake()], SearchPlan: [plan()]}, queries=[("Data Analyst", "Bangalore")])
+    first = make_client(llm, tmp_path, checkpoint_db=db)
+    run_id = events(first.post("/api/runs", json={"request": "Data Analyst, Bangalore"}))[0]["run_id"]
+
+    restarted = make_client(FakeLLM({IntakeAssessment: [clear_intake()]}), tmp_path, checkpoint_db=db)
+
+    assert first.get(f"/api/runs/{run_id}").json()["status"] == "done"
+    assert restarted.get(f"/api/runs/{run_id}").status_code == 404
+    assert restarted.get("/api/runs/never-existed").status_code == 404

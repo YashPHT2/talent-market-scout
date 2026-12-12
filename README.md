@@ -127,6 +127,18 @@ parallel batches merge: `analyses` uses `operator.add`.
 - Adzuna responses are cached on disk for 24 hours.
 - **Offline mode** (`ADZUNA_CACHE_ONLY=true`) never calls Adzuna, which is useful for development and demos.
 
+## Paused runs survive a restart
+
+The web app saves every step of a run with LangGraph's `SqliteSaver` in `.data/checkpoints.db`, so a run
+waiting on a clarifying question or a plan review can be continued after the server restarts.
+
+- The run id is the thread id. When the API is asked about a run it no longer has in memory, it reads the
+  thread's last checkpoint and rebuilds the pause from it, including the questions that were asked.
+- The user id is saved in the checkpoint metadata, so remembered preferences still apply on resume.
+- A finished run's checkpoints are deleted. The file only ever holds unfinished runs.
+- The serializer is given an allowlist of this project's Pydantic models, so a checkpoint can only be
+  rebuilt into those classes.
+
 ## Long-term memory (LangGraph Store)
 
 Preferences are saved per `user_id` in a SQLite-backed LangGraph `Store` (`.data/preferences.db`):
@@ -226,7 +238,7 @@ python -m pytest                     # agent and API
 cd frontend && npm run typecheck     # frontend types
 ```
 
-There are 112 tests. They run the real graph, HTTP API, Adzuna client and computations against a scripted
+There are 115 tests. They run the real graph, HTTP API, Adzuna client and computations against a scripted
 LLM and a fake Adzuna server, so they need no network or keys. They cover:
 - streamed runs, and pause/resume over HTTP
 - both pauses, and vague answers
@@ -243,6 +255,7 @@ LLM and a fake Adzuna server, so they need no network or keys. They cover:
 - unsupported countries, and no-data runs
 - memory per user
 - rate limits, timeouts and bad keys
+- a paused run resumed after the server is rebuilt
 - the evaluation code itself: exact checks, replay, scoring and gates
 
 ## Evaluation
@@ -363,7 +376,7 @@ API rejects empty, whitespace-only, oversized and malformed requests, and serves
 |---|---|
 | `StateGraph` with a typed state | `scout/state.py`, `scout/graph.py` |
 | Pause with `interrupt()`, resume with `Command(resume=...)` | `clarify` and `review_plan` in `scout/nodes.py` |
-| Checkpointer, so a paused run resumes on the same thread | `MemorySaver` in `scout/graph.py` |
+| Checkpointer, so a paused run resumes on the same thread | `make_checkpointer()` in `scout/graph.py`: `SqliteSaver` for the web app, `MemorySaver` for the CLI and tests |
 | Conditional edges for both decisions | `route_after_intake`, `route_after_coverage` |
 | Jobs API as a `@tool` bound to the model | `scout/tools.py`, `search_agent` |
 | Brief produced through Pydantic models | `MarketBrief` and related models in `scout/models.py` |
@@ -380,7 +393,8 @@ API rejects empty, whitespace-only, oversized and malformed requests, and serves
 - **LLM judgment varies.** Relevance and seniority come from the LLM and can vary a little between runs, for example by a few postings on borderline titles. All counting is deterministic.
 - **No currency conversion.** It would need an exchange-rate source, and this project uses Adzuna only.
 - **Coverage.** Adzuna covers 19 countries; other locations are asked about, then reported as unsupported.
-- **Paused runs live in memory.** The checkpointer is in memory, so a paused run cannot be resumed after the process exits. Preferences do persist.
+- **The CLI keeps paused runs in memory.** A CLI run asks its questions in the same process, so it uses `MemorySaver`. The web app uses the SQLite checkpointer (see below).
 - **Not deployed yet.** `python serve.py` serves the API and the built frontend from one process, so the app can be deployed to any Python host (for example Render or Railway) with the keys set as environment variables.
-- **Runs live in server memory.** A run in progress is tied to the server process; finished briefs are saved to disk. Reloading the page is fine: the web app reconnects to its run.
+- **A restart loses the progress log, not the run.** A run that is paused or was interrupted mid-step can be continued after the server restarts, but the list of steps already shown is not kept. Finished briefs are saved to disk.
+- **One server.** The checkpoint file is local SQLite. Several servers sharing runs would need the Postgres checkpointer.
 - **One tool.** The model chooses searches and pages with a single `search_jobs` tool. A second tool, such as Adzuna's salary histogram, would add a call to every run.
