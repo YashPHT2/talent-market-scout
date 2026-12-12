@@ -1,0 +1,2 @@
+# Extra dependency for the evaluation suite (python -m evals). Install after requirements.txt.
+ragas==0.4.4

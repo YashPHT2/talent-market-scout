@@ -1,0 +1,20 @@
+{"id": "gb-senior-remote", "request": "Senior Python Developer, London, remote", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "au-nurse", "request": "Registered Nurse, Sydney", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "ca-currency-named", "request": "Marketing Manager, Toronto, pay in CAD", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "de-german-ads", "request": "Software Engineer, Berlin", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "fr-french-request", "request": "Comptable, Lyon", "user_reply": "", "plan_feedback": null, "expect_pause": null, "expect_data": true}
+{"id": "mx-spanish-request", "request": "Ingeniero de Software, Ciudad de México", "user_reply": "", "plan_feedback": null, "expect_pause": null, "expect_data": null}
+{"id": "us-hourly-pay", "request": "Warehouse Associate, Houston", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "gb-hourly-pay", "request": "Care Assistant, Manchester", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "in-monthly-pay", "request": "Sales Executive, Mumbai, monthly pay", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "sg-product-manager", "request": "Product Manager, Singapore", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "nz-trade", "request": "Electrician, Auckland", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "us-junior-filter", "request": "Junior Accountant, Chicago", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "nl-hybrid-filter", "request": "UX Designer, Amsterdam, hybrid", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "us-whole-state-on-purpose", "request": "Registered Nurse, anywhere in Texas", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "gb-large-volume-plan-edit", "request": "Software Engineer, London", "user_reply": "", "plan_feedback": "Set the target to 250 postings and keep everything else the same.", "expect_pause": true, "expect_data": true}
+{"id": "gb-niche-role", "request": "Glassblower, Leeds", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": null}
+{"id": "gb-small-town", "request": "Data Analyst, Inverness", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": null}
+{"id": "us-vague-then-vague-answers", "request": "Engineer, Texas", "user_reply": "Not sure, whatever is most common.", "plan_feedback": null, "expect_pause": true, "expect_data": true}
+{"id": "ng-unsupported-no-answer", "request": "Accountant, Lagos", "user_reply": "", "plan_feedback": null, "expect_pause": true, "expect_data": false}
+{"id": "ng-unsupported-then-switch", "request": "Accountant, Lagos", "user_reply": "Use Johannesburg in South Africa instead.", "plan_feedback": null, "expect_pause": true, "expect_data": true}

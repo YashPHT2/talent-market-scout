@@ -1,0 +1,3 @@
+{"id": "clear-data-analyst-bangalore", "request": "Data Analyst, Bangalore", "user_reply": "", "expect_pause": false, "expect_data": true}
+{"id": "ambiguous-engineer-texas", "request": "Engineer, Texas", "user_reply": "Software engineer roles, in the city of Austin.", "expect_pause": true, "expect_data": true}
+{"id": "no-data-marine-biologist-austin", "request": "Marine Biologist, Austin, Texas", "user_reply": "", "expect_pause": false, "expect_data": false}
