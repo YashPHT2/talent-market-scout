@@ -1,0 +1,423 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "country": "in",
+  "currency": "INR",
+  "pay_period": "year",
+  "window_days": 30,
+  "summary": "Bangalore has an active market for Data Analyst roles: 53 relevant postings from the last 30 days, spread across 47 employers. Demand is skewed toward senior positions, and most postings do not publish a salary.",
+  "insights": [
+    {
+      "topic": "employers",
+      "finding": "Postings are spread widely: 47 different employers are hiring for 53 postings, and the 5 most active account for 21% of postings, so no single employer dominates the market.",
+      "confidence": "High",
+      "postings_behind": 53,
+      "evidence_ids": [
+        "F3"
+      ],
+      "confidence_reason": "based on 53 postings"
+    },
+    {
+      "topic": "demand",
+      "finding": "Demand is fresh: 16 of 53 postings (30%) were posted in the last 7 days, and the median posting is 9 days old.",
+      "confidence": "High",
+      "postings_behind": 53,
+      "evidence_ids": [
+        "F2"
+      ],
+      "confidence_reason": "based on 53 postings"
+    },
+    {
+      "topic": "seniority",
+      "finding": "Seniority skews heavily senior. Of the 25 postings that state a level (47% of those analysed), senior or lead accounts for 80%. This is an early signal from a small base, so treat it as directional.",
+      "confidence": "Low",
+      "postings_behind": 25,
+      "evidence_ids": [
+        "F7"
+      ],
+      "confidence_reason": "only 47% of postings state a level"
+    },
+    {
+      "topic": "pay",
+      "finding": "Most postings do not show pay: 6 of 53 postings (11%) state a salary from the employer, and 47 show none. The only employer-listed range comes from 5 postings, so it is a low-confidence guide.",
+      "confidence": "Low",
+      "postings_behind": 5,
+      "evidence_ids": [
+        "F4",
+        "F5"
+      ],
+      "confidence_reason": "only 5 employer pay band(s)"
+    },
+    {
+      "topic": "skills",
+      "finding": "SQL is the most requested skill, appearing in 5 of 53 postings (9%). Business Intelligence, Power BI and Python follow with smaller counts.",
+      "confidence": "Medium",
+      "postings_behind": 53,
+      "evidence_ids": [
+        "F6"
+      ],
+      "confidence_reason": "53 analysed postings; ads are cut to 500 characters, so shares are lower bounds"
+    },
+    {
+      "topic": "titles",
+      "finding": "Data Analyst is the most common title with 14 postings, and Senior Data Analyst follows with 7.",
+      "confidence": "High",
+      "postings_behind": 53,
+      "evidence_ids": [
+        "F8"
+      ],
+      "confidence_reason": "based on 53 postings"
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "title_reason": "Data Analyst is the most common title in the market (14 postings), and it matches the requested role.",
+    "salary_band": {
+      "currency": "INR",
+      "period": "year",
+      "low": 1100000.0,
+      "median": 1450000.0,
+      "high": 1600000.0,
+      "basis": "middle 50% of 5 employer-listed pay bands",
+      "confidence": "Low",
+      "display": "₹11.0L to ₹16.0L per year (median ₹14.5L); Low confidence: only 5 employer pay band(s)"
+    },
+    "lead_skills": [
+      "SQL",
+      "Business Intelligence",
+      "Power BI",
+      "Python",
+      "Data visualization",
+      "Data validation"
+    ],
+    "advice": [
+      "Publish the salary: only 6 of 53 postings (11%) state one, so a stated range will set the ad apart from most of the market.",
+      "Lead with SQL, as it is the most requested skill (5 of 53 postings, 9%), and add Business Intelligence and Power BI as secondary requirements.",
+      "If the role is senior, say so in the title or level field, since 80% of the 25 postings that state a level (47% of those analysed) are senior or lead."
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "Rated Competitive (score 2) because of high ad volume (about 64 matching ads per 30 days) and many employers competing (47 employers for 53 postings); no candidate supply data is available, so the rating reflects demand only.",
+    "score": 2,
+    "signals": [
+      "ad volume: about 64 matching ads per 30 days (+1)",
+      "many employers competing: 47 employers for 53 postings (+1)",
+      "demand-side signals only: Adzuna has no data on candidate supply"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "F1",
+      "topic": "demand",
+      "statement": "53 relevant postings were found from the last 30 days; Adzuna reports 64 ads matching the lead title search.",
+      "postings_behind": 53,
+      "confidence": "High",
+      "confidence_reason": "based on 53 postings"
+    },
+    {
+      "id": "F2",
+      "topic": "demand",
+      "statement": "16 of 53 postings (30%) were posted in the last 7 days; the median posting is 9 days old.",
+      "postings_behind": 53,
+      "confidence": "High",
+      "confidence_reason": "based on 53 postings"
+    },
+    {
+      "id": "F3",
+      "topic": "employers",
+      "statement": "47 different employers are hiring. The 5 most active are Eurofins GSC IT DC (3), Smiths Detection (2), HyrHub (2), Euromonitor (2), Magna International (2); those 5 together account for 21% of postings.",
+      "postings_behind": 53,
+      "confidence": "High",
+      "confidence_reason": "based on 53 postings"
+    },
+    {
+      "id": "F4",
+      "topic": "pay",
+      "statement": "6 of 53 postings (11%) state a salary from the employer; 0 more show only an Adzuna estimate and 47 show none.",
+      "postings_behind": 53,
+      "confidence": "High",
+      "confidence_reason": "based on 53 postings"
+    },
+    {
+      "id": "F5",
+      "topic": "pay",
+      "statement": "Employer-listed pay, from 5 posting(s) with a distinct employer and salary range (one employer repeating the same range counts once): median ₹14.5L per year, middle 50% ₹11.0L to ₹16.0L.",
+      "postings_behind": 5,
+      "confidence": "Low",
+      "confidence_reason": "only 5 employer pay band(s)"
+    },
+    {
+      "id": "F6",
+      "topic": "skills",
+      "statement": "Most requested skills across 53 analysed postings: SQL 5 (9%), Business Intelligence 3 (6%), Clinical data analysis 2 (4%), Data Science 2 (4%), Planview 2 (4%), Power BI 2 (4%), Python 2 (4%), Analytics 1 (2%).",
+      "postings_behind": 53,
+      "confidence": "Medium",
+      "confidence_reason": "53 analysed postings; ads are cut to 500 characters, so shares are lower bounds"
+    },
+    {
+      "id": "F7",
+      "topic": "seniority",
+      "statement": "Of 25 postings that state a level (47% of those analysed): senior or lead 80%, mid-level 8%, entry level 12%.",
+      "postings_behind": 25,
+      "confidence": "Low",
+      "confidence_reason": "only 47% of postings state a level"
+    },
+    {
+      "id": "F8",
+      "topic": "titles",
+      "statement": "Most common job titles: Data Analyst (14), Senior Data Analyst (7), Senior Analyst, Data Automation (3), Analyst Planview Platform Data & Reporting (2), Data Science Analyst (2).",
+      "postings_behind": 53,
+      "confidence": "High",
+      "confidence_reason": "based on 53 postings"
+    }
+  ],
+  "stats": {
+    "currency": "INR",
+    "window_days": 30,
+    "postings_fetched": 63,
+    "postings_analysed": 63,
+    "relevant_postings": 53,
+    "skills_base": 53,
+    "adzuna_total_matches": 64,
+    "dated_postings": 53,
+    "posted_last_7_days": 16,
+    "median_age_days": 9.4,
+    "newest": "2026-12-12",
+    "oldest": "2026-11-12",
+    "distinct_employers": 47,
+    "top_employers": [
+      {
+        "name": "Eurofins GSC IT DC",
+        "count": 3,
+        "share": 0.05660377358490566
+      },
+      {
+        "name": "Smiths Detection",
+        "count": 2,
+        "share": 0.03773584905660377
+      },
+      {
+        "name": "HyrHub",
+        "count": 2,
+        "share": 0.03773584905660377
+      },
+      {
+        "name": "Euromonitor",
+        "count": 2,
+        "share": 0.03773584905660377
+      },
+      {
+        "name": "Magna International",
+        "count": 2,
+        "share": 0.03773584905660377
+      }
+    ],
+    "pay_disclosed": 6,
+    "pay_estimated_only": 0,
+    "pay_missing": 47,
+    "salary_listed": {
+      "basis": "employer_listed",
+      "currency": "INR",
+      "sample_size": 5,
+      "median": 1450000.0,
+      "p25": 1100000.0,
+      "p75": 1600000.0,
+      "low": 600000.0,
+      "high": 1950000.0,
+      "converted_to_annual": 0,
+      "posting_ids": [
+        "5987233012",
+        "5964494066",
+        "5997996462",
+        "5993596793",
+        "5967974292"
+      ]
+    },
+    "salary_estimated": {
+      "basis": "adzuna_estimate",
+      "currency": "INR",
+      "sample_size": 0,
+      "median": null,
+      "p25": null,
+      "p75": null,
+      "low": null,
+      "high": null,
+      "converted_to_annual": 0,
+      "posting_ids": []
+    },
+    "hourly_contract_rates": 0,
+    "excluded_by_request": 0,
+    "top_skills": [
+      {
+        "name": "SQL",
+        "count": 5,
+        "share": 0.09433962264150944
+      },
+      {
+        "name": "Business Intelligence",
+        "count": 3,
+        "share": 0.05660377358490566
+      },
+      {
+        "name": "Clinical data analysis",
+        "count": 2,
+        "share": 0.03773584905660377
+      },
+      {
+        "name": "Data Science",
+        "count": 2,
+        "share": 0.03773584905660377
+      },
+      {
+        "name": "Planview",
+        "count": 2,
+        "share": 0.03773584905660377
+      },
+      {
+        "name": "Power BI",
+        "count": 2,
+        "share": 0.03773584905660377
+      },
+      {
+        "name": "Python",
+        "count": 2,
+        "share": 0.03773584905660377
+      },
+      {
+        "name": "Analytics",
+        "count": 1,
+        "share": 0.018867924528301886
+      },
+      {
+        "name": "Azure",
+        "count": 1,
+        "share": 0.018867924528301886
+      },
+      {
+        "name": "Clinical data management",
+        "count": 1,
+        "share": 0.018867924528301886
+      },
+      {
+        "name": "Data lineage",
+        "count": 1,
+        "share": 0.018867924528301886
+      },
+      {
+        "name": "data modelling",
+        "count": 1,
+        "share": 0.018867924528301886
+      },
+      {
+        "name": "Data profiling",
+        "count": 1,
+        "share": 0.018867924528301886
+      },
+      {
+        "name": "Data validation",
+        "count": 1,
+        "share": 0.018867924528301886
+      },
+      {
+        "name": "Data visualization",
+        "count": 1,
+        "share": 0.018867924528301886
+      }
+    ],
+    "seniority_mix": [
+      {
+        "name": "senior",
+        "count": 15,
+        "share": 0.6
+      },
+      {
+        "name": "lead",
+        "count": 5,
+        "share": 0.2
+      },
+      {
+        "name": "entry",
+        "count": 3,
+        "share": 0.12
+      },
+      {
+        "name": "mid",
+        "count": 2,
+        "share": 0.08
+      }
+    ],
+    "work_mode_mix": [
+      {
+        "name": "onsite",
+        "count": 1,
+        "share": 1.0
+      }
+    ],
+    "top_titles": [
+      {
+        "name": "Data Analyst",
+        "count": 14,
+        "share": 0.2641509433962264
+      },
+      {
+        "name": "Senior Data Analyst",
+        "count": 7,
+        "share": 0.1320754716981132
+      },
+      {
+        "name": "Senior Analyst, Data Automation",
+        "count": 3,
+        "share": 0.05660377358490566
+      },
+      {
+        "name": "Analyst Planview Platform Data & Reporting",
+        "count": 2,
+        "share": 0.03773584905660377
+      },
+      {
+        "name": "Data Science Analyst",
+        "count": 2,
+        "share": 0.03773584905660377
+      }
+    ]
+  },
+  "run_notes": {
+    "questions_asked": [],
+    "assumptions": [
+      "Seniority not given, so searching all levels.",
+      "Work mode not given, so searching any (remote, hybrid, on-site)."
+    ],
+    "preferences_used": [],
+    "search_plan": {
+      "title_variants": [
+        "Data Analyst"
+      ],
+      "where": "Bangalore",
+      "title_only": true,
+      "max_days_old": 30,
+      "target_postings": 100,
+      "rationale": "Data Analyst is the most common title for this role in Bangalore, with Business Data Analyst as a distinct common variant, and title-only matching keeps results precise for a common role."
+    },
+    "searches": [
+      "title 'Data Analyst' in Bangalore, page 1, last 30 days: 50 ads, 49 new (Adzuna total 64) [from cache]",
+      "title 'Data Analyst' in Bangalore, page 2, last 30 days: 14 ads, 14 new (Adzuna total 64) [from cache]"
+    ],
+    "adzuna_calls": 0,
+    "postings_fetched": 63,
+    "postings_analysed": 63,
+    "relevant_postings": 53,
+    "events": [
+      "Analysis batch 1 of 3: left out 1 skill mention(s) the model listed that are not in the ad's own text.",
+      "Analysis batch 2 of 3: left out 3 skill mention(s) the model listed that are not in the ad's own text.",
+      "Analysis batch 3 of 3: left out 1 skill mention(s) the model listed that are not in the ad's own text."
+    ],
+    "fact_check": [],
+    "model": "anthropic/claude-haiku-5.5 (fallback: openai/gpt-6-luna)",
+    "generated_at": "2026-12-12T18:32:39+00:00",
+    "duration_seconds": 18.5,
+    "llm_calls": 10,
+    "input_tokens": 27932,
+    "output_tokens": 5186
+  }
+}

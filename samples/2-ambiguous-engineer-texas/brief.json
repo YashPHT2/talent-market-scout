@@ -1,0 +1,595 @@
+{
+  "role": "Software Engineer",
+  "location": "Austin",
+  "country": "us",
+  "currency": "USD",
+  "pay_period": "year",
+  "window_days": 30,
+  "summary": "Austin has a busy market for software engineers: 138 relevant postings in the last 30 days, with Adzuna reporting 398 ads matching the lead title search. Demand is concentrated in senior and lead roles, and most postings are fresh, so the market is active right now.",
+  "insights": [
+    {
+      "topic": "seniority",
+      "finding": "Of the 92 postings that state a level, 82% are senior or lead. Pitching this as a mid-level or entry role would sit against most of the level-stating demand.",
+      "confidence": "High",
+      "postings_behind": 92,
+      "evidence_ids": [
+        "F8"
+      ],
+      "confidence_reason": "based on 92 postings"
+    },
+    {
+      "topic": "employers",
+      "finding": "79 different employers are hiring, and the top 5 account for 30% of postings. Competition is spread across many employers rather than one or two large hirers.",
+      "confidence": "High",
+      "postings_behind": 138,
+      "evidence_ids": [
+        "F3"
+      ],
+      "confidence_reason": "based on 138 postings"
+    },
+    {
+      "topic": "demand",
+      "finding": "66 of 138 postings (48%) were posted in the last 7 days, and the median posting is 7 days old. The market is moving quickly, so a prompt, complete ad is worth prioritising.",
+      "confidence": "High",
+      "postings_behind": 138,
+      "evidence_ids": [
+        "F2"
+      ],
+      "confidence_reason": "based on 138 postings"
+    },
+    {
+      "topic": "pay",
+      "finding": "Employer-listed pay has a median of $168k per year, with a middle 50% of $128k to $186k, but only 20 postings have a distinct employer and salary range. Only 24 of 138 postings (17%) state a salary from the employer, so a stated range will stand out.",
+      "confidence": "High",
+      "postings_behind": 20,
+      "evidence_ids": [
+        "F5",
+        "F4"
+      ],
+      "confidence_reason": "20 employer pay bands with a consistent spread"
+    },
+    {
+      "topic": "skills",
+      "finding": "The most requested skills are C++ (8), Java (7), Linux (6), Python (6) and C (5), with Elasticsearch next at 5. These are the skills that appear most often across the analysed postings.",
+      "confidence": "Medium",
+      "postings_behind": 138,
+      "evidence_ids": [
+        "F7"
+      ],
+      "confidence_reason": "138 analysed postings; ads are cut to 500 characters, so shares are lower bounds"
+    },
+    {
+      "topic": "work_mode",
+      "finding": "Of the 23 postings that state a work arrangement, 52% are on-site and 30% are remote. Work-arrangement data is thin, so treat this as directional.",
+      "confidence": "Medium",
+      "postings_behind": 23,
+      "evidence_ids": [
+        "F9"
+      ],
+      "confidence_reason": "only 23 postings"
+    }
+  ],
+  "recommendations": {
+    "job_title": "Senior Software Engineer",
+    "title_reason": "It is the most common title in the postings (16) and matches the senior-level skew.",
+    "salary_band": {
+      "currency": "USD",
+      "period": "year",
+      "low": 127588.0,
+      "median": 167531.0,
+      "high": 185750.0,
+      "basis": "middle 50% of 20 employer-listed pay bands",
+      "confidence": "High",
+      "display": "$128k to $186k per year (median $168k); High confidence: 20 employer pay bands with a consistent spread"
+    },
+    "lead_skills": [
+      "C++",
+      "Java",
+      "Linux",
+      "Python",
+      "Elasticsearch"
+    ],
+    "advice": [
+      "State a salary range, since only 24 of 138 postings (17%) state one from the employer and the pay band of the 20 postings with a range is $128k to $186k in the middle 50%.",
+      "Pitch the role at senior or lead level, since 82% of the 92 postings that state a level are senior or lead.",
+      "Lead the description with C++, Java, Linux and Python, the most requested skills across the 138 analysed postings."
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Hard to fill",
+    "reason": "Rated Hard to fill (score 5) on high ad volume (about 398 matching ads per 30 days), many employers competing (79 for 138 postings), urgency (48% posted in the last 7 days), and senior skew (82% of the 92 postings that state a level are senior or lead); no candidate supply data was available.",
+    "score": 5,
+    "signals": [
+      "ad volume: about 398 matching ads per 30 days (+2)",
+      "many employers competing: 79 employers for 138 postings (+1)",
+      "urgency: 48% posted in the last 7 days (+1)",
+      "seniority skew: 82% of the 92 postings that state a level are senior or lead (+1)",
+      "demand-side signals only: Adzuna has no data on candidate supply"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "F1",
+      "topic": "demand",
+      "statement": "138 relevant postings were found from the last 30 days; Adzuna reports 398 ads matching the lead title search.",
+      "postings_behind": 138,
+      "confidence": "High",
+      "confidence_reason": "based on 138 postings"
+    },
+    {
+      "id": "F2",
+      "topic": "demand",
+      "statement": "66 of 138 postings (48%) were posted in the last 7 days; the median posting is 7 days old.",
+      "postings_behind": 138,
+      "confidence": "High",
+      "confidence_reason": "based on 138 postings"
+    },
+    {
+      "id": "F3",
+      "topic": "employers",
+      "statement": "79 different employers are hiring. The 5 most active are Oracle Corporation (16), Elastic (12), Charles Schwab (5), Amazon (5), IBM (4); those 5 together account for 30% of postings.",
+      "postings_behind": 138,
+      "confidence": "High",
+      "confidence_reason": "based on 138 postings"
+    },
+    {
+      "id": "F4",
+      "topic": "pay",
+      "statement": "24 of 138 postings (17%) state a salary from the employer; 114 more show only an Adzuna estimate and 0 show none.",
+      "postings_behind": 138,
+      "confidence": "High",
+      "confidence_reason": "based on 138 postings"
+    },
+    {
+      "id": "F5",
+      "topic": "pay",
+      "statement": "Employer-listed pay, from 20 posting(s) with a distinct employer and salary range (one employer repeating the same range counts once): median $168k per year, middle 50% $128k to $186k.",
+      "postings_behind": 20,
+      "confidence": "High",
+      "confidence_reason": "20 employer pay bands with a consistent spread"
+    },
+    {
+      "id": "F6",
+      "topic": "pay",
+      "statement": "1 posting(s) quote hourly contract rates; they are left out of the salary figures because annualised contract rates are not comparable with salaries.",
+      "postings_behind": 1,
+      "confidence": "Low",
+      "confidence_reason": "only 1 postings, so directional"
+    },
+    {
+      "id": "F7",
+      "topic": "skills",
+      "statement": "Most requested skills across 138 analysed postings: C++ 8 (6%), Java 7 (5%), Linux 6 (4%), Python 6 (4%), C 5 (4%), Elasticsearch 5 (4%), React 4 (3%), .NET 3 (2%).",
+      "postings_behind": 138,
+      "confidence": "Medium",
+      "confidence_reason": "138 analysed postings; ads are cut to 500 characters, so shares are lower bounds"
+    },
+    {
+      "id": "F8",
+      "topic": "seniority",
+      "statement": "Of 92 postings that state a level (67% of those analysed): senior or lead 82%, mid-level 7%, entry level 12%.",
+      "postings_behind": 92,
+      "confidence": "High",
+      "confidence_reason": "based on 92 postings"
+    },
+    {
+      "id": "F9",
+      "topic": "work_mode",
+      "statement": "Of 23 postings that state a work arrangement: remote 30%, hybrid 17%, on-site 52%.",
+      "postings_behind": 23,
+      "confidence": "Medium",
+      "confidence_reason": "only 23 postings"
+    },
+    {
+      "id": "F10",
+      "topic": "titles",
+      "statement": "Most common job titles: Senior Software Engineer (16), Software Engineer (14), Principal Software Engineer (9), Senior Software Developer (5), Staff Software Engineer (5).",
+      "postings_behind": 138,
+      "confidence": "High",
+      "confidence_reason": "based on 138 postings"
+    }
+  ],
+  "stats": {
+    "currency": "USD",
+    "window_days": 30,
+    "postings_fetched": 140,
+    "postings_analysed": 140,
+    "relevant_postings": 138,
+    "skills_base": 138,
+    "adzuna_total_matches": 398,
+    "dated_postings": 138,
+    "posted_last_7_days": 66,
+    "median_age_days": 7.3,
+    "newest": "2026-12-12",
+    "oldest": "2026-11-12",
+    "distinct_employers": 79,
+    "top_employers": [
+      {
+        "name": "Oracle Corporation",
+        "count": 16,
+        "share": 0.11594202898550725
+      },
+      {
+        "name": "Elastic",
+        "count": 12,
+        "share": 0.08695652173913043
+      },
+      {
+        "name": "Charles Schwab",
+        "count": 5,
+        "share": 0.036231884057971016
+      },
+      {
+        "name": "Amazon",
+        "count": 5,
+        "share": 0.036231884057971016
+      },
+      {
+        "name": "IBM",
+        "count": 4,
+        "share": 0.028985507246376812
+      }
+    ],
+    "pay_disclosed": 24,
+    "pay_estimated_only": 114,
+    "pay_missing": 0,
+    "salary_listed": {
+      "basis": "employer_listed",
+      "currency": "USD",
+      "sample_size": 20,
+      "median": 167531.0,
+      "p25": 127588.0,
+      "p75": 185750.0,
+      "low": 90000.0,
+      "high": 230000.0,
+      "converted_to_annual": 0,
+      "posting_ids": [
+        "5996272974",
+        "5996272946",
+        "5975947797",
+        "5994422570",
+        "5989004465",
+        "5969760563",
+        "5997432173",
+        "5995890529",
+        "5971557628",
+        "5992068209",
+        "5994381748",
+        "5968756436",
+        "5971788515",
+        "5974777505",
+        "5979138571",
+        "5982311045",
+        "5964378602",
+        "5969103409",
+        "5962938146",
+        "5964287802"
+      ]
+    },
+    "salary_estimated": {
+      "basis": "adzuna_estimate",
+      "currency": "USD",
+      "sample_size": 114,
+      "median": 148484.0,
+      "p25": 123002.0,
+      "p75": 176129.0,
+      "low": 77846.0,
+      "high": 360006.0,
+      "converted_to_annual": 0,
+      "posting_ids": [
+        "5994772344",
+        "5996233668",
+        "5996234281",
+        "5977580690",
+        "5994772126",
+        "5988225894",
+        "5989978241",
+        "5989975507",
+        "5993735106",
+        "5989973342",
+        "5973283151",
+        "5993502129",
+        "5983861164",
+        "5983861431",
+        "5983862005",
+        "5993502432",
+        "5993502930",
+        "5993502952",
+        "5993502929",
+        "5993502878",
+        "5988076392",
+        "5998555187",
+        "5963697715",
+        "5993502239",
+        "6000390924",
+        "5991300544",
+        "5991299887",
+        "5990067081",
+        "5993502250",
+        "5993502454",
+        "5963355421",
+        "5993502328",
+        "5993502915",
+        "5993502921",
+        "5964988857",
+        "5980479700",
+        "5995633171",
+        "5999648599",
+        "5978737827",
+        "5998545109",
+        "5989972318",
+        "5993502319",
+        "5980531765",
+        "5992379177",
+        "5998727977",
+        "6000390895",
+        "6000755865",
+        "5970617214",
+        "5994772061",
+        "5978996928",
+        "5996877486",
+        "5974703648",
+        "5989598975",
+        "5981041986",
+        "5998729150",
+        "5996261222",
+        "5998116810",
+        "5999928581",
+        "5997194182",
+        "5990582725",
+        "5971350147",
+        "5998078449",
+        "5977328600",
+        "5975255766",
+        "5969669082",
+        "5981040699",
+        "5991065174",
+        "5986464696",
+        "5981934474",
+        "5964771397",
+        "5994797181",
+        "5988264055",
+        "5989718421",
+        "5999248328",
+        "5978627720",
+        "5977334831",
+        "5979860584",
+        "5979980897",
+        "5990880841",
+        "5992379691",
+        "5998097841",
+        "5998070580",
+        "5966895741",
+        "5981041302",
+        "5999307225",
+        "5996890207",
+        "5969663891",
+        "5995631246",
+        "5994794325",
+        "5989784350",
+        "5986462885",
+        "5994795492",
+        "5984912786",
+        "5978625867",
+        "5982462299",
+        "5989792810",
+        "5989792211",
+        "5995877269",
+        "5996259291",
+        "5998111919",
+        "5998107538",
+        "5994790859",
+        "5991231302",
+        "5999915980",
+        "5969231065",
+        "5977329165",
+        "5989036678",
+        "5991317895",
+        "5990606140",
+        "5992263036",
+        "5992552089",
+        "5997229136",
+        "5999600918",
+        "5998967840"
+      ]
+    },
+    "hourly_contract_rates": 1,
+    "excluded_by_request": 0,
+    "top_skills": [
+      {
+        "name": "C++",
+        "count": 8,
+        "share": 0.057971014492753624
+      },
+      {
+        "name": "Java",
+        "count": 7,
+        "share": 0.050724637681159424
+      },
+      {
+        "name": "Linux",
+        "count": 6,
+        "share": 0.043478260869565216
+      },
+      {
+        "name": "Python",
+        "count": 6,
+        "share": 0.043478260869565216
+      },
+      {
+        "name": "C",
+        "count": 5,
+        "share": 0.036231884057971016
+      },
+      {
+        "name": "Elasticsearch",
+        "count": 5,
+        "share": 0.036231884057971016
+      },
+      {
+        "name": "React",
+        "count": 4,
+        "share": 0.028985507246376812
+      },
+      {
+        "name": ".NET",
+        "count": 3,
+        "share": 0.021739130434782608
+      },
+      {
+        "name": "TypeScript",
+        "count": 3,
+        "share": 0.021739130434782608
+      },
+      {
+        "name": "3GPP",
+        "count": 2,
+        "share": 0.014492753623188406
+      },
+      {
+        "name": "4G LTE",
+        "count": 2,
+        "share": 0.014492753623188406
+      },
+      {
+        "name": "5G NR",
+        "count": 2,
+        "share": 0.014492753623188406
+      },
+      {
+        "name": "Android",
+        "count": 2,
+        "share": 0.014492753623188406
+      },
+      {
+        "name": "APIs",
+        "count": 2,
+        "share": 0.014492753623188406
+      },
+      {
+        "name": "C#",
+        "count": 2,
+        "share": 0.014492753623188406
+      }
+    ],
+    "seniority_mix": [
+      {
+        "name": "senior",
+        "count": 45,
+        "share": 0.4891304347826087
+      },
+      {
+        "name": "lead",
+        "count": 30,
+        "share": 0.32608695652173914
+      },
+      {
+        "name": "entry",
+        "count": 11,
+        "share": 0.11956521739130435
+      },
+      {
+        "name": "mid",
+        "count": 6,
+        "share": 0.06521739130434782
+      }
+    ],
+    "work_mode_mix": [
+      {
+        "name": "onsite",
+        "count": 12,
+        "share": 0.5217391304347826
+      },
+      {
+        "name": "remote",
+        "count": 7,
+        "share": 0.30434782608695654
+      },
+      {
+        "name": "hybrid",
+        "count": 4,
+        "share": 0.17391304347826086
+      }
+    ],
+    "top_titles": [
+      {
+        "name": "Senior Software Engineer",
+        "count": 16,
+        "share": 0.11594202898550725
+      },
+      {
+        "name": "Software Engineer",
+        "count": 14,
+        "share": 0.10144927536231885
+      },
+      {
+        "name": "Principal Software Engineer",
+        "count": 9,
+        "share": 0.06521739130434782
+      },
+      {
+        "name": "Senior Software Developer",
+        "count": 5,
+        "share": 0.036231884057971016
+      },
+      {
+        "name": "Staff Software Engineer",
+        "count": 5,
+        "share": 0.036231884057971016
+      }
+    ]
+  },
+  "run_notes": {
+    "questions_asked": [
+      {
+        "round": 1,
+        "question": "Which kind of engineer are you hiring for?",
+        "answer": "Software Engineer"
+      },
+      {
+        "round": 1,
+        "question": "Which part of Texas should the search cover?",
+        "answer": "Austin"
+      }
+    ],
+    "assumptions": [
+      "Role 'Engineer' read as 'Software Engineer' per the user's answer to the earlier question.",
+      "Location 'Texas' narrowed to 'Austin' per the user's answer; Austin, Texas is a city in the United States.",
+      "Seniority and work mode not specified, so set to 'any'."
+    ],
+    "preferences_used": [],
+    "search_plan": {
+      "title_variants": [
+        "Software Engineer",
+        "Software Developer"
+      ],
+      "where": "Austin",
+      "title_only": true,
+      "max_days_old": 30,
+      "target_postings": 100,
+      "rationale": "Software Engineer is the most common title for the role, with Software Developer as the main alternative, and Austin is a large US city where 100 postings should be reachable in a 30-day window."
+    },
+    "searches": [
+      "title 'Software Engineer' in Austin, page 1, last 30 days: 50 ads, 50 new (Adzuna total 398) [from cache]",
+      "title 'Software Developer' in Austin, page 1, last 30 days: 50 ads, 45 new (Adzuna total 62) [from cache]",
+      "title 'Software Engineer' in Austin, page 2, last 30 days: 50 ads, 45 new (Adzuna total 398) [from cache]"
+    ],
+    "adzuna_calls": 0,
+    "postings_fetched": 140,
+    "postings_analysed": 140,
+    "relevant_postings": 138,
+    "events": [
+      "Analysis batch 1 of 6: left out 1 skill mention(s) the model listed that are not in the ad's own text.",
+      "Analysis batch 2 of 6: left out 2 skill mention(s) the model listed that are not in the ad's own text.",
+      "Analysis batch 3 of 6: left out 2 skill mention(s) the model listed that are not in the ad's own text.",
+      "Analysis batch 4 of 6: left out 1 skill mention(s) the model listed that are not in the ad's own text."
+    ],
+    "fact_check": [],
+    "model": "anthropic/claude-haiku-5.5 (fallback: openai/gpt-6-luna)",
+    "generated_at": "2026-12-12T18:33:58+00:00",
+    "duration_seconds": 27.9,
+    "llm_calls": 15,
+    "input_tokens": 53994,
+    "output_tokens": 10006
+  }
+}

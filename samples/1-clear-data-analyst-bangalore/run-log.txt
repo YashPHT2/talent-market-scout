@@ -1,0 +1,22 @@
+
+Request: Data Analyst, Bangalore (offline: Adzuna cache only)
+
+* intake: Data Analyst in Bangalore (in) -> clear
+* plan: Data Analyst | Bangalore | last 30 days | target 100
+  search 'Data Analyst' in Bangalore (page 1)
+    'Data Analyst' p1: 50 ads, 49 new (Adzuna total 64) [cache]
+  search 'Data Analyst' in Bangalore (page 2)
+    'Data Analyst' p2: 14 ads, 14 new (Adzuna total 64) [cache]
+* coverage: enough
+  analysed a batch: 13 ads read, 7 relevant
+  ! Analysis batch 3 of 3: left out 1 skill mention(s) the model listed that are not in the ad's own text.
+  analysed a batch: 25 ads read, 25 relevant
+  ! Analysis batch 1 of 3: left out 1 skill mention(s) the model listed that are not in the ad's own text.
+  analysed a batch: 25 ads read, 21 relevant
+  ! Analysis batch 2 of 3: left out 3 skill mention(s) the model listed that are not in the ad's own text.
+* analysis: 53 relevant postings, 15 top skills, 5 employer pay bands
+* brief: outlook Competitive, 6 insights
+Saved:
+  json      samples/1-clear-data-analyst-bangalore/brief.json
+  markdown  samples/1-clear-data-analyst-bangalore/brief.md
+  postings  samples/1-clear-data-analyst-bangalore/postings.csv

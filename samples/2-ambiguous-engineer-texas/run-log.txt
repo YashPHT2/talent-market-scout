@@ -1,0 +1,48 @@
+
+Request: Engineer, Texas (offline: Adzuna cache only)
+
+* intake: Engineer in Texas (us) -> needs clarification
+
+[paused] I need a bit more detail (round 1):
+
+  Q1. Which kind of engineer are you hiring for?
+      1) Software Engineer
+      2) Civil Engineer
+      3) Mechanical Engineer
+      4) Electrical Engineer
+  > Software Engineer
+
+  Q2. Which part of Texas should the search cover?
+      1) Austin
+      2) Dallas
+      3) Houston
+      4) All of Texas
+  > Austin
+
+[resuming]
+
+* intake: Software Engineer in Austin (us) -> clear
+* plan: Software Engineer, Software Developer | Austin | last 30 days | target 100
+  search 'Software Engineer' in Austin (page 1)
+  search 'Software Developer' in Austin (page 1)
+    'Software Engineer' p1: 50 ads, 50 new (Adzuna total 398) [cache]
+    'Software Developer' p1: 50 ads, 45 new (Adzuna total 62) [cache]
+  search 'Software Engineer' in Austin (page 2)
+    'Software Engineer' p2: 50 ads, 45 new (Adzuna total 398) [cache]
+* coverage: enough
+  analysed a batch: 25 ads read, 25 relevant
+  ! Analysis batch 1 of 6: left out 1 skill mention(s) the model listed that are not in the ad's own text.
+  analysed a batch: 25 ads read, 24 relevant
+  ! Analysis batch 4 of 6: left out 1 skill mention(s) the model listed that are not in the ad's own text.
+  analysed a batch: 25 ads read, 25 relevant
+  ! Analysis batch 2 of 6: left out 2 skill mention(s) the model listed that are not in the ad's own text.
+  analysed a batch: 25 ads read, 24 relevant
+  ! Analysis batch 3 of 6: left out 2 skill mention(s) the model listed that are not in the ad's own text.
+  analysed a batch: 15 ads read, 15 relevant
+  analysed a batch: 25 ads read, 25 relevant
+* analysis: 138 relevant postings, 15 top skills, 20 employer pay bands
+* brief: outlook Hard to fill, 6 insights
+Saved:
+  json      samples/2-ambiguous-engineer-texas/brief.json
+  markdown  samples/2-ambiguous-engineer-texas/brief.md
+  postings  samples/2-ambiguous-engineer-texas/postings.csv
