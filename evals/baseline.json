@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "adzuna_note": "0 (saved responses were replayed)",
+    "generated_at": "2026-12-12 19:12 UTC",
+    "agent_model": "anthropic/claude-haiku-5.5",
+    "judge_model": "openai/gpt-6-luna",
+    "judged": true,
+    "ragas_version": "0.4.4"
+  },
+  "scores": {
+    "intake.route_accuracy": 1.0,
+    "intake.country_accuracy": 1.0,
+    "intake.question_count_ok": 1.0,
+    "intake.question_quality": 0.9231,
+    "e2e.completed": 1.0,
+    "e2e.expectations_met": 1.0,
+    "e2e.exact_checks_passed": 1.0,
+    "e2e.faithfulness": 0.9155,
+    "e2e.plan_adherence_f1": 1.0,
+    "e2e.skill_grounding": 1.0
+  }
+}
