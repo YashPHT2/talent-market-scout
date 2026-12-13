@@ -16,6 +16,7 @@ from .models import (
 from .postings import company_key, top_employers
 
 HOURS_PER_YEAR = 2080
+MAX_RANGE_RATIO = 10
 
 ANNUAL_FLOOR = {
     "USD": 15_000, "GBP": 12_000, "EUR": 12_000, "INR": 100_000, "AUD": 20_000,
@@ -154,6 +155,8 @@ def annualise_range(low: Optional[float], high: Optional[float], currency: str, 
     if not values:
         return None, "unclear"
     top = max(values)
+    if top > MAX_RANGE_RATIO * min(values):
+        return None, "unclear"
     annual_top, kind = annualise(top, currency, hourly_signal)
     if annual_top is None:
         return None, "unclear"

@@ -251,3 +251,10 @@ def test_a_contract_flag_does_not_turn_a_stipend_into_an_hourly_rate():
 
     assert not stats.units_unreliable and stats.sample_size == 5 and stats.unreadable == 1
     assert stats.median == 150_000
+
+
+def test_a_pay_range_too_wide_to_be_one_job_is_left_out():
+    assert annualise_range(1_440, 216_000, "INR") == (None, "unclear")
+    assert annualise_range(30_000, 2_400_000, "INR") == (None, "unclear")
+    assert annualise_range(120_000, 1_200_000, "INR") == (660_000, "annual")
+    assert annualise_range(500_000, 1_800_000, "INR") == (1_150_000, "annual")

@@ -138,3 +138,11 @@ def test_the_code_decides_that_a_named_country_is_unsupported():
 
     unknown = HiringRequest(role="Accountant", location="Springfield", country=None, country_name="unknown")
     assert tidy_assessment(IntakeAssessment(request=unknown, is_clear=False)).unsupported_country is None
+
+
+def test_a_plural_of_another_title_is_not_searched_twice():
+    from scout.nodes import drop_redundant_variants
+
+    assert drop_redundant_variants(["AI Engineer", "AI Engineers", "ML Engineer"]) == ["AI Engineer", "ML Engineer"]
+    assert drop_redundant_variants(["Nurses", "Nurse"]) == ["Nurses"]
+    assert drop_redundant_variants(["Business Analyst", "Data Analyst"]) == ["Business Analyst", "Data Analyst"]

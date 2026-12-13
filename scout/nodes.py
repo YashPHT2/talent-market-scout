@@ -723,8 +723,12 @@ def tidy_plan(plan: SearchPlan, request: HiringRequest, min_target: int, max_var
     )
 
 
+def _singular(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
 def _words(text: str) -> frozenset:
-    return frozenset(re.findall(r"[a-z0-9]+", text.lower()))
+    return frozenset(_singular(w) for w in re.findall(r"[a-z0-9]+", text.lower()))
 
 
 def drop_redundant_variants(variants: List[str]) -> List[str]:
