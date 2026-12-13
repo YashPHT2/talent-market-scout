@@ -49,6 +49,8 @@ log = logging.getLogger(__name__)
 
 MAX_QUESTIONS = 3
 MAX_WINDOW_DAYS = 180
+_PLACEHOLDER = re.compile(r"unknown|^\s*(n/?a|none|null|nothing)\s*$|[<>]|^\W*$", re.IGNORECASE)
+_HINT_OPTION = re.compile(r"e\.g\.|for example|such as|city name|\.\.\.|…|<|>", re.IGNORECASE)
 NO_ANSWER = "(no answer)"
 
 
@@ -76,6 +78,7 @@ class ScoutNodes:
             ),
         ]
         assessment = tidy_assessment(self.llm.structured(IntakeAssessment).invoke(messages))
+        assessment = drop_repeated_questions(assessment, [qa.question for qa in state.get("qa_log", [])])
 
         update: Dict[str, Any] = {
             "request": assessment.request,
@@ -86,7 +89,9 @@ class ScoutNodes:
             update["started_at"] = time.time()
         no_country = assessment.request.country is None
         told_unsupported_twice = bool(assessment.unsupported_country) and rounds >= 1
-        if not assessment.location_given and final_round:
+        if not assessment.role_given and final_round:
+            update["search_blocked"] = "No job role was given. Name the role to research."
+        elif not assessment.location_given and final_round:
             update["search_blocked"] = "No location was given. Name a city and country to research."
         elif no_country and not assessment.is_clear and (final_round or told_unsupported_twice):
             covered = ", ".join(name for name, _ in ADZUNA_COUNTRIES.values())
@@ -167,6 +172,12 @@ class ScoutNodes:
             [SystemMessage(prompts.REVISE_PLAN_SYSTEM), HumanMessage(prompts.render_revise_input(plan, feedback))]
         )
         revised = tidy_plan(revised, state["request"], self.settings.min_postings)
+        titles = [v for v in revised.title_variants if not _PLACEHOLDER.search(v)]
+        usable = bool(titles) and not _PLACEHOLDER.search(revised.where)
+        if not usable or revised == plan:
+            why = "would have left nothing to search" if not usable else "did not change the search"
+            return {"notes": [f'The user\'s plan edit "{feedback}" {why}, so the original plan was kept.']}
+        revised = revised.model_copy(update={"title_variants": titles})
         return {
             "plan": revised,
             "notes": [f'The user edited the search plan: "{feedback}".'],
@@ -648,11 +659,17 @@ def tidy_assessment(assessment: IntakeAssessment) -> IntakeAssessment:
     questions = []
     for q in assessment.questions:
         if q.question.strip():
-            options = [o.strip() for o in q.options if o.strip()][:4]
+            options = [o.strip() for o in q.options if o.strip() and not _HINT_OPTION.search(o)][:4]
             questions.append(q.model_copy(update={"options": options}))
     questions = questions[:MAX_QUESTIONS]
     is_clear = assessment.is_clear
     assumptions = list(assessment.assumptions)
+    assessment = assessment.model_copy(
+        update={
+            "role_given": assessment.role_given and not _PLACEHOLDER.search(assessment.request.role),
+            "location_given": assessment.location_given and not _PLACEHOLDER.search(assessment.request.location),
+        }
+    )
 
     named = (assessment.request.country_name or "").strip()
     covered_names = {name.lower() for name, _ in ADZUNA_COUNTRIES.values()}
@@ -664,6 +681,10 @@ def tidy_assessment(assessment: IntakeAssessment) -> IntakeAssessment:
         is_clear = False
         if assessment.unsupported_country:
             questions = [country_question(assessment.unsupported_country)]
+    if not assessment.role_given:
+        is_clear = False
+        if not any("role" in q.question.lower() or "job" in q.question.lower() or "title" in q.question.lower() for q in questions):
+            questions = ([role_question()] + questions)[:MAX_QUESTIONS]
     if not assessment.location_given:
         is_clear = False
         if not any("city" in q.question.lower() or "where" in q.question.lower() or "location" in q.question.lower() for q in questions):
@@ -671,7 +692,9 @@ def tidy_assessment(assessment: IntakeAssessment) -> IntakeAssessment:
     if is_clear:
         questions = []
     elif not questions:
-        if assessment.request.country is None or not assessment.location_given:
+        if not assessment.role_given:
+            questions = [role_question()]
+        elif assessment.request.country is None or not assessment.location_given:
             questions = [country_question(assessment.unsupported_country)]
         else:
             is_clear = True
@@ -679,6 +702,38 @@ def tidy_assessment(assessment: IntakeAssessment) -> IntakeAssessment:
 
     return assessment.model_copy(
         update={"is_clear": is_clear, "questions": questions, "assumptions": assumptions}
+    )
+
+
+def role_question() -> ClarifyingQuestion:
+    return ClarifyingQuestion(
+        question="Which job role should I research?",
+        why="The role decides which job ads are searched.",
+        options=[],
+    )
+
+
+def drop_repeated_questions(assessment: IntakeAssessment, asked: List[str]) -> IntakeAssessment:
+    settled = assessment.role_given and assessment.location_given and assessment.request.country is not None
+    if assessment.is_clear or not settled or not asked:
+        return assessment
+    seen = [_words(q) for q in asked]
+
+    def repeated(question: str) -> bool:
+        words = _words(question)
+        return any(words and len(words & old) / len(words | old) >= 0.5 for old in seen)
+
+    fresh = [q for q in assessment.questions if not repeated(q.question)]
+    if len(fresh) == len(assessment.questions):
+        return assessment
+    if fresh:
+        return assessment.model_copy(update={"questions": fresh})
+    return assessment.model_copy(
+        update={
+            "is_clear": True,
+            "questions": [],
+            "assumptions": list(assessment.assumptions) + ["Nothing new to ask, so the request was taken as the user wrote it."],
+        }
     )
 
 

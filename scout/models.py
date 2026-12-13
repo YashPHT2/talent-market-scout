@@ -97,6 +97,10 @@ class IntakeAssessment(BaseModel):
         default=None,
         description="Name of the country, if the location is in a country outside the supported list; otherwise null.",
     )
+    role_given: bool = Field(
+        default=True,
+        description="False only if the user has named no real job role at all, in the request or in any answer (random words, a made-up title, nothing). A broad family word such as 'Engineer' counts as named.",
+    )
     location_given: bool = Field(
         default=True,
         description="False only if the user has named no place at all, in the request or in any answer. A wide area such as a state or country counts as named.",

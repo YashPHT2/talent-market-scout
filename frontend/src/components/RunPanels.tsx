@@ -1,5 +1,5 @@
 import { ArrowRight, Check, Cpu, Database, Expand, FileText, Gauge, ListChecks, LoaderCircle, Map as MapIcon, Pencil, Search, UserRound } from 'lucide-react'
-import { useState, type ComponentType } from 'react'
+import { useState, type ComponentType, type FormEvent } from 'react'
 import type { Step } from '../run'
 import type { Pause, SearchPlan } from '../types'
 
@@ -53,19 +53,22 @@ export function Progress({ steps, running }: { steps: Step[]; running: boolean }
   )
 }
 
-const OTHER = 'Other…'
 
 export function QuestionCard({ pause, onSubmit }: { pause: Extract<Pause, { kind: 'clarification' }>; onSubmit: (answers: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>(() => pause.questions.map(() => ''))
   const [typed, setTyped] = useState<string[]>(() => pause.questions.map(() => ''))
-  const answers = pause.questions.map((q, i) => (picked[i] === OTHER || q.options.length === 0 ? typed[i].trim() : picked[i]))
+  const answers = pause.questions.map((_, i) => typed[i].trim() || picked[i])
   const set = (list: string[], i: number, v: string) => list.map((x, j) => (j === i ? v : x))
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    onSubmit(answers)
+  }
 
   return (
-    <div className="card">
+    <form className="card" onSubmit={submit}>
       <div className="section-title">A few questions before I search</div>
       <div className="section-sub" style={{ marginBottom: 16 }}>
-        Round {pause.round}. Pick an answer or write your own. Unanswered questions are filled with a sensible default, which the brief records.
+        Round {pause.round}. Pick an answer or type your own.
       </div>
       {pause.questions.map((q, i) => (
         <div className="qa" key={i}>
@@ -73,24 +76,39 @@ export function QuestionCard({ pause, onSubmit }: { pause: Extract<Pause, { kind
           {q.why && <div className="qa-why">{q.why}</div>}
           {q.options.length > 0 && (
             <div className="chips">
-              {[...q.options, OTHER].map((o) => (
-                <button key={o} type="button" className={`choice ${picked[i] === o ? 'on' : ''}`} onClick={() => setPicked(set(picked, i, o))}>
+              {q.options.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  className={`choice ${picked[i] === o && !typed[i].trim() ? 'on' : ''}`}
+                  onClick={() => {
+                    setPicked(set(picked, i, o))
+                    setTyped(set(typed, i, ''))
+                  }}
+                >
                   {o}
                 </button>
               ))}
             </div>
           )}
-          {(picked[i] === OTHER || q.options.length === 0) && (
-            <input className="input" style={{ marginTop: 10, maxWidth: 460 }} autoFocus placeholder="Type your answer" value={typed[i]} onChange={(e) => setTyped(set(typed, i, e.target.value))} />
-          )}
+          <input
+            className="input"
+            style={{ marginTop: 10, maxWidth: 460 }}
+            autoFocus={i === 0 && q.options.length === 0}
+            maxLength={300}
+            placeholder={q.options.length ? 'Or type your answer' : 'Type your answer'}
+            value={typed[i]}
+            onChange={(e) => setTyped(set(typed, i, e.target.value))}
+            aria-label={q.question}
+          />
         </div>
       ))}
       <div style={{ marginTop: 14 }}>
-        <button className="btn primary" onClick={() => onSubmit(answers)}>
+        <button className="btn primary" type="submit">
           Continue <ArrowRight size={16} />
         </button>
       </div>
-    </div>
+    </form>
   )
 }
 

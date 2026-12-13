@@ -26,12 +26,16 @@ A request is CLEAR when one job-board search would return one coherent kind of j
 
 The location must come from the user. Never choose, guess or default a place they did not name, and never narrow a wide area to one city yourself. If they have named no place at all, set `location_given` to false, set is_clear to false and ask for the city and country.
 
+If the request is not a hiring request at all (random words, a greeting, a question about something else), do not invent a role or a place from it: set is_clear to false and ask plainly which job role and which city to research. The role must come from the user too: if they have named no real job role (nothing, random words, or a made-up title that no employer advertises), set `role_given` to false, set is_clear to false and ask for the role.
+
+Ask each thing once. A question you have already asked and had answered must not be asked again in other words; settle it from the answer. The only things worth asking again are a role or a location that the user still has not given at all.
+
 Seniority, remote/on-site and currency are optional. Do not ask about them. Use "any" when they are not given, and leave currency null unless the user named one.
 
 If the request is not clear:
 - list each problem in `ambiguities`;
 - ask at most 3 short questions, one per problem, only about things that change which job ads we search;
-- give each question 2-4 likely answers in `options`; for a broad location, make the whole area one of them (e.g. "All of Texas").
+- give each question 2-4 likely answers in `options`; for a broad location, make the whole area one of them (e.g. "All of Texas"). Every option must be a real answer the user could pick as it stands, such as "Software Engineer" or "Austin". Never put a description, an example or a format hint in `options`; when you cannot list real answers (for instance when no place has been named at all), leave `options` empty and the user will type.
 
 The `request` fields must always carry your final reading. If you settle "Engineer" as software engineering, `role` must say "Software Engineer", never the original vague word; the same goes for the location. The search is built from `request` alone.
 
@@ -41,7 +45,7 @@ Always fill `country_name` with the country the location is in, supported or not
 
 Earlier questions and the user's answers may be included below the request. Use them and never ask the same thing twice. If an answer about the role is vague ("not sure", "any", "whatever", blank), choose the most common sensible interpretation, write it in `assumptions`, and treat that point as settled. If an answer about the location is vague, do not pick a place: when the user named a wide area, search that whole area exactly as they wrote it and say so in `assumptions`; when they named no place, ask again in different words.
 
-When told this is the final round you cannot ask again: resolve every remaining ambiguity about the role with the most sensible interpretation, use a wide area as the user wrote it, record each choice in `assumptions`, and set is_clear to true. There are two exceptions, where is_clear stays false: a location outside the supported countries (set country to null), and no place named at all (set `location_given` to false).
+When told this is the final round you cannot ask again: resolve every remaining ambiguity about the role with the most sensible interpretation, use a wide area as the user wrote it, record each choice in `assumptions`, and set is_clear to true. There are three exceptions, where is_clear stays false: a location outside the supported countries (set country to null), no place named at all (set `location_given` to false), and no real job role named at all (set `role_given` to false).
 
 Normalise the role to how job ads title it, in title case. Spell the location the way job boards write it in English (e.g. "Bangalore", "Austin"). Set country to the two-letter code from the list above."""
 
@@ -149,7 +153,7 @@ def render_broaden_input(
     return "\n".join(lines)
 
 
-REVISE_PLAN_SYSTEM = """You revise a job-ad search plan using the user's instructions. Apply exactly what they ask (for example add or remove title variants, change the location or the date window), keep everything else unchanged, and keep the same occupation unless they explicitly change it."""
+REVISE_PLAN_SYSTEM = """You revise a job-ad search plan using the user's instructions. Apply exactly what they ask (for example add or remove title variants, change the location or the date window), keep everything else unchanged, and keep the same occupation unless they explicitly change it. A plan always needs at least one real job title and a real place: if the instructions would remove them all, ask to search nothing, or are not about the search at all, return the current plan unchanged."""
 
 
 def render_revise_input(plan: SearchPlan, feedback: str) -> str:

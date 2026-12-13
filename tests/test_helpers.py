@@ -146,3 +146,30 @@ def test_a_plural_of_another_title_is_not_searched_twice():
     assert drop_redundant_variants(["AI Engineer", "AI Engineers", "ML Engineer"]) == ["AI Engineer", "ML Engineer"]
     assert drop_redundant_variants(["Nurses", "Nurse"]) == ["Nurses"]
     assert drop_redundant_variants(["Business Analyst", "Data Analyst"]) == ["Business Analyst", "Data Analyst"]
+
+
+def test_a_placeholder_role_or_location_is_never_accepted_as_given():
+    fake_role = IntakeAssessment(request=HiringRequest(role="<UNKNOWN>", location="Zurich", country="ch"), is_clear=True)
+    fake_place = IntakeAssessment(request=HiringRequest(role="Nurse", location="unknown", country="gb"), is_clear=True)
+
+    assert (tidy_assessment(fake_role).role_given, tidy_assessment(fake_role).is_clear) == (False, False)
+    assert tidy_assessment(fake_role).questions[0].question == "Which job role should I research?"
+    assert (tidy_assessment(fake_place).location_given, tidy_assessment(fake_place).is_clear) == (False, False)
+    real = IntakeAssessment(request=HiringRequest(role="Nurse", location="Leeds", country="gb"), is_clear=True)
+    assert tidy_assessment(real).is_clear and tidy_assessment(real).role_given
+
+
+def test_settings_ignore_trailing_comments_and_quotes_in_environment_values(monkeypatch):
+    from scout.config import Settings
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", '"key-1"')
+    monkeypatch.setenv("ADZUNA_APP_ID", "id-1")
+    monkeypatch.setenv("ADZUNA_APP_KEY", "key-2   # from the dashboard")
+    monkeypatch.setenv("MIN_POSTINGS", '30            # "enough postings?" threshold')
+    monkeypatch.setenv("ADZUNA_CACHE_ONLY", "true  # offline")
+    monkeypatch.setenv("OPENROUTER_MODEL", "vendor/model-name")
+
+    settings = Settings.from_env()
+
+    assert (settings.openrouter_api_key, settings.adzuna_app_key, settings.min_postings) == ("key-1", "key-2", 30)
+    assert settings.cache_only is True and settings.model == "vendor/model-name"

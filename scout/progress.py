@@ -7,7 +7,8 @@ def describe(node: str, update: Dict[str, Any]) -> List[str]:
         a = update["assessment"]
         r = a.request
         verdict = "clear" if a.is_clear else "needs clarification"
-        lines.append(f"intake: {r.role} in {r.location} ({r.country or '?'}) -> {verdict}")
+        place = f"{r.location} ({r.country or '?'})" if a.location_given and "unknown" not in r.location.lower() else "no location yet"
+        lines.append(f"intake: {r.role} in {place} -> {verdict}")
         lines += [f"  (memory) {used}" for used in update.get("preferences_used", [])]
     elif node in ("plan_search", "review_plan") and "plan" in update:
         p = update["plan"]

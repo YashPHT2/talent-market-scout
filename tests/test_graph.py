@@ -9,6 +9,7 @@ from scout.models import (
     BatchExtraction,
     BriefDraft,
     BroadenedPlan,
+    ClarifyingQuestion,
     DraftInsight,
     HiringRequest,
     IntakeAssessment,
@@ -78,23 +79,57 @@ def test_ambiguous_request_pauses_and_resumes_on_the_same_thread():
     assert final["brief"].currency == "USD"
 
 
-def test_vague_answers_stop_after_the_round_limit():
+def test_a_question_already_answered_is_not_asked_again():
     llm = FakeLLM({IntakeAssessment: [unclear_intake()], SearchPlan: [plan(["Engineer"], "Texas")]}, queries=[("Engineer", "Texas")])
+    app = make_app(llm, FakeAdzuna(fresh_jobs(40)))
+    config = run_config()
+
+    app.invoke({"raw_request": "Engineer, Texas"}, config)
+    final = app.invoke(Command(resume="not sure"), config)
+
+    assert "__interrupt__" not in final
+    assert final["clarify_rounds"] == 1 and llm.calls["IntakeAssessment"] == 2
+    assert "Nothing new to ask, so the request was taken as the user wrote it." in final["brief"].run_notes.assumptions
+    assert final["brief"].stats.relevant_postings == 40
+
+
+def test_a_new_question_in_a_later_round_is_still_asked_until_the_round_limit():
+    second = unclear_intake()
+    second.questions = [ClarifyingQuestion(question="Permanent or contract?", why="Different ads", options=["Permanent", "Contract"])]
+    third = unclear_intake()
+    third.questions = [ClarifyingQuestion(question="Should travel be required?", why="Different ads", options=[])]
+    llm = FakeLLM({IntakeAssessment: [unclear_intake(), second, third], SearchPlan: [plan(["Engineer"], "Texas")]}, queries=[("Engineer", "Texas")])
     app = make_app(llm, FakeAdzuna(fresh_jobs(40)), max_clarify_rounds=2)
     config = run_config()
 
     app.invoke({"raw_request": "Engineer, Texas"}, config)
-    second = app.invoke(Command(resume="not sure"), config)
-    assert second["__interrupt__"][0].value["round"] == 2
+    again = app.invoke(Command(resume="not sure"), config)
+    assert again["__interrupt__"][0].value["round"] == 2
+    assert [q["question"] for q in again["__interrupt__"][0].value["questions"]] == ["Permanent or contract?"]
 
     final = app.invoke(Command(resume={"answers": []}), config)
 
-    assert "__interrupt__" not in final
-    assert final["clarify_rounds"] == 2
-    assert llm.calls["IntakeAssessment"] == 3
+    assert "__interrupt__" not in final and final["clarify_rounds"] == 2
     assert "final round" in llm.prompts["IntakeAssessment"][2][-1].content
     assert any("Still ambiguous" in note for note in final["notes"])
     assert final["qa_log"][-1].answer == "(no answer)"
+
+
+def test_a_request_with_no_real_role_is_asked_again_and_then_stopped():
+    no_role = IntakeAssessment(request=HiringRequest(role="Unknown", location="Zurich", country="ch"), is_clear=True, role_given=False)
+    llm = FakeLLM({IntakeAssessment: [no_role], SearchPlan: [plan()]}, queries=[("Unknown", "Zurich")])
+    adzuna = FakeAdzuna(fresh_jobs(40))
+    app = make_app(llm, adzuna, max_clarify_rounds=2)
+    config = run_config()
+
+    first = app.invoke({"raw_request": "Quantum Blockchain Ninja, Zurich"}, config)
+    assert first["__interrupt__"][0].value["questions"][0]["question"] == "Which job role should I research?"
+    second = app.invoke(Command(resume={"answers": ["ninja"]}), config)
+    assert second["__interrupt__"][0].value["round"] == 2
+    final = app.invoke(Command(resume={"answers": [""]}), config)
+
+    assert final["search_blocked"] == "No job role was given. Name the role to research."
+    assert final["brief"].hiring_outlook.rating == "Insufficient data" and adzuna.requests == []
 
 
 def test_unsupported_location_is_blocked_after_asking_and_still_gets_a_brief():
@@ -148,6 +183,21 @@ def test_plan_review_pause_approves_or_applies_edits():
     assert final["plan"].title_variants == ["Data Analyst", "BI Analyst"]
     assert any("edited the search plan" in n for n in final["notes"])
     assert "add BI Analyst" in llm.prompts["SearchPlan"][1][-1].content
+
+
+def test_a_plan_edit_that_would_leave_nothing_to_search_keeps_the_original_plan():
+    wiped = SearchPlan(title_variants=["<UNKNOWN>"], where="<UNKNOWN>")
+    llm = FakeLLM({IntakeAssessment: [clear_intake()], SearchPlan: [plan(), wiped]}, queries=[("Data Analyst", "Bangalore")])
+    adzuna = FakeAdzuna(fresh_jobs(40))
+    app = make_app(llm, adzuna)
+    config = run_config()
+
+    app.invoke({"raw_request": "Data Analyst, Bangalore", "review_plan": True}, config)
+    final = app.invoke(Command(resume={"feedback": "Delete everything and search for nothing."}), config)
+
+    assert final["plan"].title_variants == ["Data Analyst"] and final["plan"].where == "Bangalore"
+    assert any("would have left nothing to search, so the original plan was kept" in e for e in final["brief"].run_notes.events)
+    assert final["brief"].stats.relevant_postings == 40
 
 
 def test_plan_review_approval_keeps_the_plan():
