@@ -93,8 +93,6 @@ def build_evidence(stats: MarketStats, period: str = "year") -> List[Evidence]:
         return facts
 
     volume = f"{rel} relevant postings were found from the last {stats.window_days} days"
-    if stats.widened_to:
-        volume += f" across {stats.widened_to}, after too few were found in the requested location"
     if stats.adzuna_total_matches:
         volume += f"; Adzuna reports {stats.adzuna_total_matches:,} ads matching the lead title search"
     add("demand", volume + ".", rel, volume_confidence(rel))

@@ -39,7 +39,7 @@ class Settings:
 
     min_postings: int = 30
     max_broaden_retries: int = 2
-    max_clarify_rounds: int = 2
+    max_clarify_rounds: int = 3
     search_call_budget: int = 6
 
     analysis_batch_size: int = 25
@@ -64,7 +64,7 @@ class Settings:
             adzuna_app_key=os.getenv("ADZUNA_APP_KEY", "").strip(),
             min_postings=_int("MIN_POSTINGS", 30, minimum=1),
             max_broaden_retries=_int("MAX_BROADEN_RETRIES", 2, minimum=0, maximum=2),
-            max_clarify_rounds=_int("MAX_CLARIFY_ROUNDS", 2, minimum=1, maximum=3),
+            max_clarify_rounds=_int("MAX_CLARIFY_ROUNDS", 3, minimum=1, maximum=5),
             search_call_budget=_int("SEARCH_CALL_BUDGET", 6, minimum=1, maximum=20),
             cache_ttl_hours=_int("ADZUNA_CACHE_TTL_HOURS", 24, minimum=0),
             cache_only=os.getenv("ADZUNA_CACHE_ONLY", "").strip().lower() in ("1", "true", "yes"),

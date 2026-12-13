@@ -1,6 +1,6 @@
 from scout.models import ClarifyingQuestion, HiringRequest, IntakeAssessment, Posting, SearchPlan
 from scout.nodes import ensure_broader, normalise_answers, tidy_assessment, tidy_plan
-from scout.nodes import plan_feedback, widened_area
+from scout.nodes import plan_feedback
 from scout.postings import merge_postings, top_employers
 
 REQUEST = HiringRequest(role="Data Analyst", location="Bangalore", country="in")
@@ -74,7 +74,7 @@ def test_tidy_plan_dedupes_variants_and_clamps_numbers():
     plan = tidy_plan(raw, REQUEST, min_target=30)
     assert plan.title_variants == ["Data Analyst", "BI Analyst"]
     assert plan.where == "Bangalore"
-    assert (plan.max_days_old, plan.target_postings) == (90, 30)
+    assert (plan.max_days_old, plan.target_postings) == (180, 30)
 
 
 def test_tidy_plan_drops_variants_that_repeat_part_of_another_search():
@@ -96,22 +96,32 @@ def test_tidy_plan_removes_a_trailing_country_from_the_location():
 def test_ensure_broader_forces_a_change_when_the_model_repeats_the_plan():
     old = SearchPlan(title_variants=["Data Analyst"], where="Bangalore", title_only=True, max_days_old=30)
 
-    step1, note1 = ensure_broader(old, old, REQUEST)
+    step1, note1 = ensure_broader(old, old)
     assert step1.title_only is False and note1
 
-    step2, note2 = ensure_broader(step1, step1, REQUEST)
+    step2, note2 = ensure_broader(step1, step1)
     assert step2.max_days_old == 60 and note2
 
-    maxed = step2.model_copy(update={"max_days_old": 90})
-    step3, note3 = ensure_broader(maxed, maxed, REQUEST)
-    assert step3.where == "India" and note3
+    maxed = step2.model_copy(update={"max_days_old": 180})
+    step3, note3 = ensure_broader(maxed, maxed)
+    assert step3 == maxed and step3.where == "Bangalore"
+    assert note3 == ["nothing left to widen without leaving Bangalore"]
 
 
 def test_ensure_broader_never_shortens_the_date_window():
     old = SearchPlan(title_variants=["Data Analyst"], where="Bangalore", max_days_old=60)
-    new = SearchPlan(title_variants=["Data Analyst", "BI Analyst"], where="Karnataka", max_days_old=14)
-    plan, forced = ensure_broader(old, new, REQUEST)
+    new = SearchPlan(title_variants=["Data Analyst", "BI Analyst"], where="Bangalore", max_days_old=14)
+    plan, forced = ensure_broader(old, new)
     assert plan.max_days_old == 60 and not forced
+
+
+def test_a_missing_location_always_gets_a_location_question():
+    nowhere = IntakeAssessment(request=HiringRequest(role="Developer", location="unknown", country="in"), is_clear=True, location_given=False)
+    tidy = tidy_assessment(nowhere)
+    assert tidy.is_clear is False and "city and country" in tidy.questions[0].question
+
+    asked = nowhere.model_copy(update={"is_clear": False, "questions": [ClarifyingQuestion(question="Which kind of developer?", why="x")]})
+    assert [("kind" in q.question, "city" in q.question) for q in tidy_assessment(asked).questions] == [(True, False), (False, True)]
 
 
 def test_plan_feedback_treats_short_approvals_as_approval():
@@ -128,13 +138,3 @@ def test_the_code_decides_that_a_named_country_is_unsupported():
 
     unknown = HiringRequest(role="Accountant", location="Springfield", country=None, country_name="unknown")
     assert tidy_assessment(IntakeAssessment(request=unknown, is_clear=False)).unsupported_country is None
-
-
-def test_widened_area_is_reported_only_when_broadening_left_the_requested_place():
-    asked = HiringRequest(role="Data Analyst", location="Inverness", country="gb")
-
-    assert widened_area(asked, SearchPlan(title_variants=["Data Analyst"], where="Scotland"), attempt=2) == "Scotland"
-    assert widened_area(asked, SearchPlan(title_variants=["Data Analyst"], where="Inverness"), attempt=1) is None
-    assert widened_area(asked, SearchPlan(title_variants=["Data Analyst"], where="Scotland"), attempt=0) is None
-    texas = HiringRequest(role="Nurse", location="Austin, Texas", country="us")
-    assert widened_area(texas, SearchPlan(title_variants=["Nurse"], where="Austin"), attempt=1) is None

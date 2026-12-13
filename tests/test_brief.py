@@ -157,10 +157,3 @@ def test_unreliable_pay_is_stated_as_a_fact_and_gives_no_band():
     assert not any(f.statement.startswith("Employer-listed pay") for f in facts)
     assert brief.recommendations.salary_band.display == "no reliable salary data: employer pay is listed in mixed or unknown units"
     assert brief.recommendations.salary_band.median is None
-
-
-def test_a_widened_search_area_is_stated_in_the_first_fact():
-    facts = build_evidence(stats(widened_to="Scotland"))
-
-    assert "across Scotland, after too few were found in the requested location" in facts[0].statement
-    assert "across" not in build_evidence(stats())[0].statement

@@ -48,6 +48,7 @@ from .state import ScoutContext, ScoutState
 log = logging.getLogger(__name__)
 
 MAX_QUESTIONS = 3
+MAX_WINDOW_DAYS = 180
 NO_ANSWER = "(no answer)"
 
 
@@ -85,7 +86,9 @@ class ScoutNodes:
             update["started_at"] = time.time()
         no_country = assessment.request.country is None
         told_unsupported_twice = bool(assessment.unsupported_country) and rounds >= 1
-        if no_country and not assessment.is_clear and (final_round or told_unsupported_twice):
+        if not assessment.location_given and final_round:
+            update["search_blocked"] = "No location was given. Name a city and country to research."
+        elif no_country and not assessment.is_clear and (final_round or told_unsupported_twice):
             covered = ", ".join(name for name, _ in ADZUNA_COUNTRIES.values())
             where = assessment.unsupported_country or f"'{assessment.request.location}'"
             update["search_blocked"] = f"Adzuna has no job data for {where}. It covers: {covered}."
@@ -354,8 +357,13 @@ class ScoutNodes:
             ]
         )
         new_plan = tidy_plan(proposal.plan, request, self.settings.min_postings, max_variants=6)
-        new_plan, forced = ensure_broader(old_plan, new_plan, request)
+        moved = new_plan.where.strip().lower() != old_plan.where.strip().lower()
+        new_plan = new_plan.model_copy(update={"where": old_plan.where})
+        new_plan, forced = ensure_broader(old_plan, new_plan)
         changes = [c.strip() for c in proposal.changes if c.strip()] + forced
+        if moved:
+            changes = [c for c in changes if "location" not in c.lower() and "widen" not in c.lower()]
+            changes.append(f"location kept as {old_plan.where}, the place the user asked for")
         return {
             "plan": new_plan,
             "attempt": retry,
@@ -439,7 +447,6 @@ class ScoutNodes:
             want_seniority=request.seniority if request else "any",
             want_work_mode=request.work_mode if request else "any",
             lead_title=plan.title_variants[0] if plan and plan.title_variants else "",
-            widened_to=widened_area(request, plan, state.get("attempt", 0)),
         )
         if stats.excluded_by_request:
             notes.append(
@@ -620,13 +627,6 @@ def settle_preferences(request: HiringRequest, saved: UserPreferences, runtime: 
     return {"preferences": remembered, "preferences_used": used, "pay_period": period}
 
 
-def widened_area(request: Optional[HiringRequest], plan: Optional[SearchPlan], attempt: int) -> Optional[str]:
-    if not request or not plan or attempt == 0:
-        return None
-    asked, searched = request.location.strip().lower(), plan.where.strip().lower()
-    return plan.where.strip() if searched and searched not in asked and asked not in searched else None
-
-
 def local_currency(request: Optional[HiringRequest]) -> str:
     if request and request.country:
         return ADZUNA_COUNTRIES[request.country][1]
@@ -664,10 +664,14 @@ def tidy_assessment(assessment: IntakeAssessment) -> IntakeAssessment:
         is_clear = False
         if assessment.unsupported_country:
             questions = [country_question(assessment.unsupported_country)]
+    if not assessment.location_given:
+        is_clear = False
+        if not any("city" in q.question.lower() or "where" in q.question.lower() or "location" in q.question.lower() for q in questions):
+            questions = (questions + [country_question(None)])[-MAX_QUESTIONS:]
     if is_clear:
         questions = []
     elif not questions:
-        if assessment.request.country is None:
+        if assessment.request.country is None or not assessment.location_given:
             questions = [country_question(assessment.unsupported_country)]
         else:
             is_clear = True
@@ -713,7 +717,7 @@ def tidy_plan(plan: SearchPlan, request: HiringRequest, min_target: int, max_var
         update={
             "title_variants": variants[:max_variants] or [request.role],
             "where": strip_country(plan.where, request.country) or request.location,
-            "max_days_old": min(max(plan.max_days_old, 1), 90),
+            "max_days_old": min(max(plan.max_days_old, 1), MAX_WINDOW_DAYS),
             "target_postings": min(max(plan.target_postings, min_target), 200),
         }
     )
@@ -751,7 +755,7 @@ def strip_country(where: str, country: Optional[str]) -> str:
     return place.strip() if place.strip() and suffix.strip().lower() in aliases else where
 
 
-def ensure_broader(old: SearchPlan, new: SearchPlan, request: HiringRequest) -> Tuple[SearchPlan, List[str]]:
+def ensure_broader(old: SearchPlan, new: SearchPlan) -> Tuple[SearchPlan, List[str]]:
     plan = new.model_copy(
         update={
             "max_days_old": max(new.max_days_old, old.max_days_old),
@@ -768,11 +772,10 @@ def ensure_broader(old: SearchPlan, new: SearchPlan, request: HiringRequest) -> 
         return plan, []
     if old.title_only:
         return plan.model_copy(update={"title_only": False}), ["keywords may now match the ad text, not just the title"]
-    if old.max_days_old < 90:
-        days = min(90, old.max_days_old * 2)
+    if old.max_days_old < MAX_WINDOW_DAYS:
+        days = min(MAX_WINDOW_DAYS, old.max_days_old * 2)
         return plan.model_copy(update={"max_days_old": days}), [f"date window extended to {days} days"]
-    country = ADZUNA_COUNTRIES.get(request.country or "", (old.where, ""))[0]
-    return plan.model_copy(update={"where": country}), [f"location widened to {country}"]
+    return plan, [f"nothing left to widen without leaving {old.where}"]
 
 
 def _as_int(value: Any, default: int) -> int:

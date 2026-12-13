@@ -10,6 +10,7 @@ from scout.models import (
     BriefDraft,
     BroadenedPlan,
     DraftInsight,
+    HiringRequest,
     IntakeAssessment,
     SearchPlan,
 )
@@ -79,7 +80,7 @@ def test_ambiguous_request_pauses_and_resumes_on_the_same_thread():
 
 def test_vague_answers_stop_after_the_round_limit():
     llm = FakeLLM({IntakeAssessment: [unclear_intake()], SearchPlan: [plan(["Engineer"], "Texas")]}, queries=[("Engineer", "Texas")])
-    app = make_app(llm, FakeAdzuna(fresh_jobs(40)))
+    app = make_app(llm, FakeAdzuna(fresh_jobs(40)), max_clarify_rounds=2)
     config = run_config()
 
     app.invoke({"raw_request": "Engineer, Texas"}, config)
@@ -99,7 +100,7 @@ def test_vague_answers_stop_after_the_round_limit():
 def test_unsupported_location_is_blocked_after_asking_and_still_gets_a_brief():
     llm = FakeLLM({IntakeAssessment: [unclear_intake(country=None)], SearchPlan: [plan()]}, queries=[("Engineer", "Lagos")])
     adzuna = FakeAdzuna(fresh_jobs(40))
-    app = make_app(llm, adzuna)
+    app = make_app(llm, adzuna, max_clarify_rounds=2)
     config = run_config()
 
     app.invoke({"raw_request": "Engineer, Lagos"}, config)
@@ -110,6 +111,25 @@ def test_unsupported_location_is_blocked_after_asking_and_still_gets_a_brief():
     assert "Adzuna has no job data" in final["search_blocked"]
     assert final["brief"].hiring_outlook.rating == "Insufficient data"
     assert "could not be researched" in final["brief"].summary
+    assert llm.calls["SearchPlan"] == 0 and adzuna.requests == []
+
+
+def test_a_request_with_no_location_is_asked_again_and_never_guessed():
+    nowhere = IntakeAssessment(request=HiringRequest(role="Developer", location="unknown", country="in"), is_clear=True, location_given=False)
+    llm = FakeLLM({IntakeAssessment: [nowhere], SearchPlan: [plan()]}, queries=[("Developer", "Bangalore")])
+    adzuna = FakeAdzuna(fresh_jobs(40))
+    app = make_app(llm, adzuna, max_clarify_rounds=2)
+    config = run_config()
+
+    first = app.invoke({"raw_request": "Developer"}, config)
+    assert "city and country" in first["__interrupt__"][0].value["questions"][0]["question"]
+    second = app.invoke(Command(resume={"answers": ["anywhere"]}), config)
+    assert second["__interrupt__"][0].value["round"] == 2
+    final = app.invoke(Command(resume={"answers": [""]}), config)
+
+    assert "__interrupt__" not in final
+    assert final["search_blocked"] == "No location was given. Name a city and country to research."
+    assert final["brief"].hiring_outlook.rating == "Insufficient data"
     assert llm.calls["SearchPlan"] == 0 and adzuna.requests == []
 
 
@@ -160,7 +180,9 @@ def test_too_few_postings_broadens_at_most_twice_then_continues():
     assert llm.calls["BroadenedPlan"] == 2
     assert len(adzuna.requests) == 3
     assert len(result["postings"]) == 12
-    assert result["plan"].where == "India"
+    assert result["plan"].where == "Mysore"
+    assert all("/in/search/" in str(r.url) and r.url.params["where"] == "Mysore" for r in adzuna.requests)
+    assert any("location kept as Mysore" in e for e in result["brief"].run_notes.events)
     assert any("Only 12 unique postings after 2 broadening retries" in e for e in result["brief"].run_notes.events)
     brief = result["brief"]
     assert all(i.confidence != "High" for i in brief.insights)

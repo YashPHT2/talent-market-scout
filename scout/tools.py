@@ -23,12 +23,12 @@ def make_search_tool(client: AdzunaClient) -> BaseTool:
             keywords: Job title words to search for, e.g. "data analyst".
             location: City, region or state to search in, e.g. "Bangalore".
             page: Results page from 1 to 5. Ask for page 2 or later only if more ads exist.
-            max_days_old: Only ads posted in the last N days, from 1 to 90.
+            max_days_old: Only ads posted in the last N days, from 1 to 180.
             title_only: True matches the keywords in ad titles only (precise); False also matches the ad text (broader).
             country: Two-letter country code. Set by the agent from the clarified request, never by the model.
         """
         page = min(max(int(page), 1), MAX_PAGE)
-        max_days_old = min(max(int(max_days_old), 1), 90)
+        max_days_old = min(max(int(max_days_old), 1), 180)
         result = client.search(
             country, keywords, location, page=page, max_days_old=max_days_old, title_only=title_only
         )

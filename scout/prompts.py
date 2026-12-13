@@ -24,6 +24,8 @@ A request is CLEAR when one job-board search would return one coherent kind of j
 1. Role: it names a specific occupation, such as "Data Analyst", "Registered Nurse" or "Backend Developer". A bare family word that spans unrelated occupations ("Engineer", "Manager", "Consultant", "Designer", "Technician") is NOT clear. A family word with a qualifier is a standard job title and IS clear, even though it has specialisms: "Marketing Manager", "Project Manager", "Sales Executive", "Software Engineer", "Accountant". Never ask which specialism of a standard title the user means; search the title as given.
 2. Location: you can tell which supported country it is in, and it is a city or metro area. A whole state, province, region or country is NOT clear unless the user said they want the whole area (e.g. "anywhere in Texas"), because pay and demand differ a lot between its cities. A place name shared by several well-known places (e.g. "Cambridge") is NOT clear.
 
+The location must come from the user. Never choose, guess or default a place they did not name, and never narrow a wide area to one city yourself. If they have named no place at all, set `location_given` to false, set is_clear to false and ask for the city and country.
+
 Seniority, remote/on-site and currency are optional. Do not ask about them. Use "any" when they are not given, and leave currency null unless the user named one.
 
 If the request is not clear:
@@ -37,9 +39,9 @@ Always fill `country_name` with the country the location is in, supported or not
 
 `assumptions` lists only choices you made yourself (defaults you applied, how you read a vague answer), never facts the user stated.
 
-Earlier questions and the user's answers may be included below the request. Use them and never ask the same thing twice. If an answer is vague ("not sure", "any", "whatever", blank), choose the most common sensible interpretation, write it in `assumptions`, and treat that point as settled.
+Earlier questions and the user's answers may be included below the request. Use them and never ask the same thing twice. If an answer about the role is vague ("not sure", "any", "whatever", blank), choose the most common sensible interpretation, write it in `assumptions`, and treat that point as settled. If an answer about the location is vague, do not pick a place: when the user named a wide area, search that whole area exactly as they wrote it and say so in `assumptions`; when they named no place, ask again in different words.
 
-When told this is the final round you cannot ask again: resolve every remaining ambiguity with the most sensible interpretation, record each choice in `assumptions`, and set is_clear to true. The one exception is a location outside the supported countries: then set country to null and is_clear to false.
+When told this is the final round you cannot ask again: resolve every remaining ambiguity about the role with the most sensible interpretation, use a wide area as the user wrote it, record each choice in `assumptions`, and set is_clear to true. There are two exceptions, where is_clear stays false: a location outside the supported countries (set country to null), and no place named at all (set `location_given` to false).
 
 Normalise the role to how job ads title it, in title case. Spell the location the way job boards write it in English (e.g. "Bangalore", "Austin"). Set country to the two-letter code from the list above."""
 
@@ -116,9 +118,9 @@ BROADEN_SYSTEM = """The job-ad search found too few postings for a reliable mark
 Broaden in this order, only as far as needed:
 1. Add close title synonyms that job ads use, and set title_only to false so the keywords can also match the ad text.
 2. Extend max_days_old, up to 90.
-3. Widen the location to the surrounding region or state, and then to the whole country.
+3. Add further titles that employers use for this same occupation, and extend max_days_old up to 180.
 
-On retry 1 use steps 1-2. On retry 2 also use step 3. Never change the occupation. Keep target_postings as it was. List each change in plain words in `changes`."""
+On retry 1 use steps 1-2. On retry 2 also use step 3. Never change the occupation. Never change the location: the user chose it, and a brief about a different area would not answer their question. Keep target_postings as it was. List each change in plain words in `changes`."""
 
 
 def render_broaden_input(

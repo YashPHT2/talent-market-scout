@@ -97,6 +97,10 @@ class IntakeAssessment(BaseModel):
         default=None,
         description="Name of the country, if the location is in a country outside the supported list; otherwise null.",
     )
+    location_given: bool = Field(
+        default=True,
+        description="False only if the user has named no place at all, in the request or in any answer. A wide area such as a state or country counts as named.",
+    )
 
 
 class QAPair(BaseModel):
@@ -116,7 +120,7 @@ class SearchPlan(BaseModel):
         default=True,
         description="True: match keywords in ad titles only (precise). False: also match the ad text (broader).",
     )
-    max_days_old: int = Field(default=30, description="Only ads posted within this many days (1-90).")
+    max_days_old: int = Field(default=30, description="Only ads posted within this many days (1-180).")
     target_postings: int = Field(
         default=100, description="How many unique postings to aim for (30-200)."
     )
@@ -126,7 +130,7 @@ class SearchPlan(BaseModel):
 class BroadenedPlan(BaseModel):
     plan: SearchPlan
     changes: List[str] = Field(
-        description="Each change from the previous plan, in plain words, e.g. 'Location widened from Pune to Maharashtra'."
+        description="Each change from the previous plan, in plain words, e.g. 'Added the title BI Analyst'."
     )
 
 
@@ -249,7 +253,6 @@ class MarketStats(BaseModel):
     relevant_postings: int = 0
     skills_base: int = 0
     adzuna_total_matches: Optional[int] = None
-    widened_to: Optional[str] = None
     dated_postings: int = 0
     posted_last_7_days: int = 0
     median_age_days: Optional[float] = None
