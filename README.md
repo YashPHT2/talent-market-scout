@@ -239,7 +239,7 @@ python -m pytest                     # agent and API
 cd frontend && npm run typecheck     # frontend types
 ```
 
-There are 117 tests. They run the real graph, HTTP API, Adzuna client and computations against a scripted
+There are 119 tests. They run the real graph, HTTP API, Adzuna client and computations against a scripted
 LLM and a fake Adzuna server, so they need no network or keys. They cover:
 - streamed runs, and pause/resume over HTTP
 - both pauses, and vague answers
