@@ -1,4 +1,6 @@
-import type { AppConfig, BriefDetail, BriefSummary, Preferences, RunEvent, RunSnapshot } from './types'
+import type { AdminOverview, AppConfig, BriefDetail, BriefSummary, Preferences, RunEvent, RunSnapshot } from './types'
+
+const BASE = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
 
 async function errorText(response: Response): Promise<string> {
   try {
@@ -10,7 +12,7 @@ async function errorText(response: Response): Promise<string> {
 }
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init)
+  const response = await fetch(`${BASE}${url}`, init)
   if (!response.ok) throw new Error(await errorText(response))
   return response.json() as Promise<T>
 }
@@ -19,15 +21,18 @@ export const api = {
   config: () => getJson<AppConfig>('/api/config'),
   briefs: () => getJson<BriefSummary[]>('/api/briefs'),
   brief: (id: string) => getJson<BriefDetail>(`/api/briefs/${id}`),
-  fileUrl: (id: string, name: string) => `/api/briefs/${id}/files/${name}`,
+  fileUrl: (id: string, name: string) => `${BASE}/api/briefs/${id}/files/${name}`,
   preferences: (user: string) => getJson<Preferences>(`/api/preferences?user_id=${encodeURIComponent(user)}`),
   forget: (user: string) => getJson<unknown>(`/api/preferences?user_id=${encodeURIComponent(user)}`, { method: 'DELETE' }),
   graph: () => getJson<{ mermaid: string }>('/api/graph'),
   run: (id: string) => getJson<RunSnapshot>(`/api/runs/${id}`),
+  admin: (token: string) => getJson<AdminOverview>('/api/admin/overview', { headers: { 'X-Admin-Token': token } }),
+  visit: (user: string, path: string) =>
+    fetch(`${BASE}/api/visit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: user, path }) }).catch(() => undefined),
 }
 
 export async function streamEvents(url: string, body: unknown, onEvent: (event: RunEvent) => void): Promise<void> {
-  const response = await fetch(url, {
+  const response = await fetch(`${BASE}${url}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

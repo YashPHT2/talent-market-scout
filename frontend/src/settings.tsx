@@ -11,14 +11,22 @@ interface SettingsApi extends Settings {
 }
 
 const KEY = 'talent-scout.settings'
-const DEFAULTS: Settings = { userId: 'default', reviewPlan: false, theme: 'dark' }
+const DEFAULTS: Omit<Settings, 'userId'> = { reviewPlan: false, theme: 'dark' }
+
+function newVisitor(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(4))
+  return `guest-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`
+}
 
 function load(): Settings {
+  let saved: Partial<Settings> = {}
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    saved = JSON.parse(localStorage.getItem(KEY) ?? '{}')
   } catch {
-    return DEFAULTS
+    saved = {}
   }
+  const userId = saved.userId && saved.userId !== 'default' ? saved.userId : newVisitor()
+  return { ...DEFAULTS, ...saved, userId }
 }
 
 const SettingsContext = createContext<SettingsApi | null>(null)
@@ -42,6 +50,6 @@ export function useSettings(): SettingsApi {
 }
 
 export function cleanUser(name: string): string {
-  const cleaned = name.trim().replace(/[^\w.-]/g, '')
-  return cleaned || 'default'
+  const cleaned = name.trim().replace(/[^\w.-]/g, '').slice(0, 64)
+  return cleaned || newVisitor()
 }

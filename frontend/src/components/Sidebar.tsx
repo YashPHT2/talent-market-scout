@@ -1,9 +1,8 @@
-import { Brain, Database, FolderOpen, ListChecks, Moon, Radar, Search, Sun, Workflow } from 'lucide-react'
+import { Brain, FolderOpen, ListChecks, Moon, Radar, Search, Sun, Workflow } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useRun } from '../run'
 import { cleanUser, useSettings } from '../settings'
-import type { AppConfig } from '../types'
 import { Logo, Switch } from './ui'
 
 const NAV = [
@@ -14,7 +13,7 @@ const NAV = [
   { to: '/how', label: 'How it works', icon: Workflow, end: false },
 ]
 
-export function Sidebar({ config, onNavigate }: { config: AppConfig | null; onNavigate: () => void }) {
+export function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const run = useRun()
   const settings = useSettings()
   const [editing, setEditing] = useState(false)
@@ -47,16 +46,6 @@ export function Sidebar({ config, onNavigate }: { config: AppConfig | null; onNa
       </nav>
 
       <div className="side-bottom">
-        {config && (
-          <div className="side-row" title={config.offline ? 'ADZUNA_CACHE_ONLY is on: no Adzuna calls are made' : 'Searches call the Adzuna API'}>
-            <Database size={18} strokeWidth={1.8} />
-            <span>Job data</span>
-            <span className="mode">
-              <span className="dot" style={{ background: config.offline ? 'var(--warn)' : 'var(--good)' }} />
-              {config.offline ? 'Offline' : 'Live'}
-            </span>
-          </div>
-        )}
         <label className="side-row">
           <ListChecks size={18} strokeWidth={1.8} />
           <span>Review plan first</span>

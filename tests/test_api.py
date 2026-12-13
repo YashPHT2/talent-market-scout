@@ -13,8 +13,11 @@ from scout.tools import make_search_tool
 from .fakes import FakeAdzuna, FakeLLM, clear_intake, fresh_jobs, plan, unclear_intake
 
 
-def make_client(llm: FakeLLM, tmp_path, store=None, checkpoint_db=None) -> TestClient:
-    settings = Settings(openrouter_api_key="test", adzuna_app_id="id", adzuna_app_key="key", cache_dir=None, checkpoint_db=checkpoint_db)
+def make_client(llm: FakeLLM, tmp_path, store=None, checkpoint_db=None, **extra) -> TestClient:
+    settings = Settings(
+        openrouter_api_key="test", adzuna_app_id="id", adzuna_app_key="key", cache_dir=None,
+        checkpoint_db=checkpoint_db, visits_db=None, **extra,
+    )
     adzuna = FakeAdzuna(fresh_jobs(40))
     client = AdzunaClient("id", "key", cache_dir=None, transport=adzuna.transport(), sleep=lambda _: None)
     deps = Deps(llm=llm, search_tool=make_search_tool(client), settings=settings)
@@ -159,3 +162,42 @@ def test_a_finished_run_leaves_nothing_in_the_checkpoint_store(tmp_path):
     assert first.get(f"/api/runs/{run_id}").json()["status"] == "done"
     assert restarted.get(f"/api/runs/{run_id}").status_code == 404
     assert restarted.get("/api/runs/never-existed").status_code == 404
+
+
+def test_the_admin_overview_is_private_and_records_what_visitors_did(tmp_path):
+    llm = FakeLLM(
+        {IntakeAssessment: [unclear_intake(), clear_intake("Software Engineer", "Austin", "us")], SearchPlan: [plan(["Software Engineer"], "Austin")]},
+        queries=[("Software Engineer", "Austin")],
+    )
+    c = make_client(llm, tmp_path, admin_token="s3cret")
+
+    c.post("/api/visit", json={"user_id": "guest-1", "path": "/"})
+    run_id = events(c.post("/api/runs", json={"request": "Engineer, Texas", "user_id": "guest-1"}))[0]["run_id"]
+    done = events(c.post(f"/api/runs/{run_id}/resume", json={"answers": ["Software", ""]}))[-1]
+
+    assert c.get("/api/admin/overview").status_code == 401
+    assert c.get("/api/admin/overview", headers={"X-Admin-Token": "wrong"}).status_code == 401
+    seen = c.get("/api/admin/overview", headers={"X-Admin-Token": "s3cret"}).json()
+    assert seen["totals"] == {"page_views": 1, "visitors": 1, "runs": 1, "briefs": 1}
+    run = seen["runs"][0]
+    assert (run["visitor"], run["request"], run["status"], run["brief_id"]) == ("guest-1", "Engineer, Texas", "done", done["brief_id"])
+    assert run["qa"] == [
+        {"question": "Which kind of engineer?", "answer": "Software"},
+        {"question": "All of Texas or one city?", "answer": "(no answer)"},
+    ]
+    assert seen["views"][0]["path"] == "/" and "testclient" not in json.dumps(seen)
+
+
+def test_the_admin_overview_does_not_exist_without_a_password(tmp_path):
+    c = make_client(FakeLLM({IntakeAssessment: [clear_intake()]}), tmp_path)
+
+    assert c.get("/api/admin/overview", headers={"X-Admin-Token": ""}).status_code == 404
+
+
+def test_the_daily_run_limit_stops_new_runs_with_a_clear_message(tmp_path):
+    llm = FakeLLM({IntakeAssessment: [unclear_intake()]})
+    c = make_client(llm, tmp_path, daily_run_limit=1)
+
+    assert c.post("/api/runs", json={"request": "Engineer, Texas"}).status_code == 200
+    blocked = c.post("/api/runs", json={"request": "Engineer, Texas"})
+    assert blocked.status_code == 429 and "limit for today" in blocked.json()["detail"]

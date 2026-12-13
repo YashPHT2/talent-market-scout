@@ -1,4 +1,5 @@
 import csv
+import hmac
 import json
 import logging
 import re
@@ -9,7 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, Dict, Iterator, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -24,6 +26,7 @@ from .models import ADZUNA_COUNTRIES, MarketBrief, UserPreferences
 from .outputs import default_out_dir, write_outputs
 from .progress import describe
 from .state import ScoutContext
+from .visits import VisitLog
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +41,13 @@ class StartRun(BaseModel):
     request: str = Field(min_length=2, max_length=300)
     review_plan: bool = False
     user_id: str = Field(default="default", max_length=64)
+
+
+class Visit(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    user_id: str = Field(default="default", max_length=64)
+    path: str = Field(default="/", max_length=200)
 
 
 class Resume(BaseModel):
@@ -96,8 +106,19 @@ def create_app(
     runs_dir = runs_dir or PROJECT_ROOT / "runs"
     brief_roots = {"runs": runs_dir, "samples": PROJECT_ROOT / "samples"}
     runs: Dict[str, RunInfo] = {}
+    settings = deps.settings
+    visits = VisitLog(settings.visits_db, settings.admin_token)
 
     app = FastAPI(title="Talent Market Scout API", version="1.0")
+    origins = [o.strip().rstrip("/") for o in settings.allowed_origins.split(",") if o.strip()]
+    if origins:
+        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"])
+
+    def address(request: Request) -> Optional[str]:
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+        return request.client.host if request.client else None
 
 
     def drive(info: RunInfo, graph_input: Any) -> Iterator[bytes]:
@@ -122,11 +143,13 @@ def create_app(
             except Exception as exc:
                 log.exception("Run %s failed", info.run_id)
                 info.status, info.error = "error", f"{type(exc).__name__}: {exc}"
+                visits.run_update(info.run_id, "error", error=info.error)
                 yield _ndjson({"type": "error", "message": info.error})
                 return
 
             if pause is not None:
                 info.status, info.pause = "paused", pause
+                visits.run_update(info.run_id, "paused")
                 yield _ndjson({"type": "pause", "pause": pause})
                 return
 
@@ -135,10 +158,12 @@ def create_app(
             write_outputs(state, folder)
             info.status, info.brief_id = "done", f"runs/{folder.name}"
             checkpointer.delete_thread(info.run_id)
+            visits.run_update(info.run_id, "done", brief_id=info.brief_id)
             yield _ndjson({"type": "done", "brief_id": info.brief_id})
         finally:
             if info.status == "running":
                 info.status = "stopped"
+                visits.run_update(info.run_id, "stopped")
             info.lock.release()
 
     def find_run(run_id: str) -> Optional[RunInfo]:
@@ -162,7 +187,9 @@ def create_app(
         return info
 
     @app.post("/api/runs")
-    def start_run(body: StartRun) -> StreamingResponse:
+    def start_run(body: StartRun, request: Request) -> StreamingResponse:
+        if settings.daily_run_limit and visits.runs_today() >= settings.daily_run_limit:
+            raise HTTPException(429, "This demo has reached its limit for today. Please try again tomorrow.")
         info = RunInfo(
             run_id=uuid.uuid4().hex[:12],
             request=body.request.strip(),
@@ -170,6 +197,7 @@ def create_app(
             created=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
         runs[info.run_id] = info
+        visits.run_started(info.run_id, info.user_id, address(request), info.request)
 
         def events() -> Iterator[bytes]:
             yield _ndjson({"type": "run", "run_id": info.run_id, "request": info.request})
@@ -188,8 +216,15 @@ def create_app(
             raise HTTPException(409, f"This run is not waiting for input (status: {info.status}).")
         elif info.pause.get("kind") == "plan_review":
             graph_input = Command(resume={"feedback": body.feedback or ""})
+            visits.run_answered(run_id, [{"question": "Search plan review", "answer": body.feedback or "approved"}])
         else:
-            graph_input = Command(resume={"answers": body.answers or []})
+            answers = body.answers or []
+            graph_input = Command(resume={"answers": answers})
+            questions = [q.get("question", "") for q in info.pause.get("questions", [])]
+            visits.run_answered(
+                run_id,
+                [{"question": q, "answer": answers[i] if i < len(answers) and answers[i] else "(no answer)"} for i, q in enumerate(questions)],
+            )
         return StreamingResponse(drive(info, graph_input), media_type="application/x-ndjson")
 
     @app.get("/api/runs/{run_id}")
@@ -291,6 +326,19 @@ def create_app(
     @app.get("/api/graph")
     def get_graph() -> Dict[str, str]:
         return {"mermaid": GRAPH_DIAGRAM}
+
+    @app.post("/api/visit")
+    def record_visit(body: Visit, request: Request) -> Dict[str, str]:
+        visits.view(_clean_user(body.user_id), address(request), body.path)
+        return {"status": "ok"}
+
+    @app.get("/api/admin/overview")
+    def admin_overview(x_admin_token: str = Header(default="")) -> Dict[str, Any]:
+        if not settings.admin_token:
+            raise HTTPException(404, "Not found.")
+        if not hmac.compare_digest(x_admin_token.encode("utf-8"), settings.admin_token.encode("utf-8")):
+            raise HTTPException(401, "Wrong admin password.")
+        return visits.overview()
 
     @app.get("/api/health")
     def health() -> Dict[str, str]:

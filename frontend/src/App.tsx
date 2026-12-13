@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 import { api } from './api'
 import { Sidebar } from './components/Sidebar'
 import { Logo } from './components/ui'
+import { Admin } from './pages/Admin'
 import { BriefPage } from './pages/BriefPage'
 import { Home } from './pages/Home'
 import { HowItWorks } from './pages/HowItWorks'
@@ -11,7 +12,7 @@ import { Library } from './pages/Library'
 import { Memory } from './pages/Memory'
 import { RunPage } from './pages/RunPage'
 import { RunProvider } from './run'
-import { SettingsProvider } from './settings'
+import { SettingsProvider, useSettings } from './settings'
 import type { AppConfig } from './types'
 
 function Shell() {
@@ -19,6 +20,7 @@ function Shell() {
   const location = useLocation()
   const [config, setConfig] = useState<AppConfig | null>(null)
   const [navOpen, setNavOpen] = useState(false)
+  const { userId } = useSettings()
 
   useEffect(() => {
     api.config().then(setConfig).catch(() => setConfig(null))
@@ -43,11 +45,12 @@ function Shell() {
   useEffect(() => {
     window.scrollTo(0, 0)
     setNavOpen(false)
-  }, [location.pathname])
+    if (!location.pathname.startsWith('/admin')) void api.visit(userId, location.pathname)
+  }, [location.pathname, userId])
 
   return (
     <div className={`shell ${navOpen ? 'nav-open' : ''}`}>
-      <Sidebar config={config} onNavigate={() => setNavOpen(false)} />
+      <Sidebar onNavigate={() => setNavOpen(false)} />
       {navOpen && <div className="scrim" onClick={() => setNavOpen(false)} />}
       <div className="main">
         <div className="mobilebar">
@@ -70,8 +73,10 @@ function Shell() {
             <Route path="/briefs/:root/:name" element={<BriefPage />} />
             <Route path="/memory" element={<Memory config={config} />} />
             <Route path="/how" element={<HowItWorks />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <div className="footnote">Demo usage is logged.</div>
         </main>
       </div>
     </div>

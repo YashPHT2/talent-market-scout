@@ -184,3 +184,22 @@ export interface Preferences {
   saved: boolean
   preferences: { currency: string | null; pay_period: Period | null; usual_country: string | null }
 }
+
+export interface AdminRun {
+  run_id: string
+  started: string
+  finished: string | null
+  visitor: string
+  network: string
+  request: string
+  status: string
+  brief_id: string | null
+  error: string | null
+  qa: { question: string; answer: string }[]
+}
+
+export interface AdminOverview {
+  totals: { page_views: number; visitors: number; runs: number; briefs: number }
+  runs: AdminRun[]
+  views: { at: string; visitor: string; network: string; path: string }[]
+}

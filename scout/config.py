@@ -1,4 +1,5 @@
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -15,8 +16,12 @@ class ConfigError(RuntimeError):
     pass
 
 
+def _env(name: str) -> str:
+    return re.split(r"\s+#", os.getenv(name, ""), maxsplit=1)[0].strip().strip("\"'")
+
+
 def _int(name: str, default: int, minimum: int = 0, maximum: Optional[int] = None) -> int:
-    raw = os.getenv(name, "").strip()
+    raw = _env(name)
     if not raw:
         return default
     try:
@@ -39,7 +44,7 @@ class Settings:
 
     min_postings: int = 30
     max_broaden_retries: int = 2
-    max_clarify_rounds: int = 3
+    max_clarify_rounds: int = 5
     search_call_budget: int = 6
 
     analysis_batch_size: int = 25
@@ -50,24 +55,31 @@ class Settings:
 
     preferences_db: Path = PROJECT_ROOT / ".data" / "preferences.db"
     checkpoint_db: Optional[Path] = PROJECT_ROOT / ".data" / "checkpoints.db"
+    visits_db: Optional[Path] = PROJECT_ROOT / ".data" / "visits.db"
+    admin_token: str = ""
+    allowed_origins: str = ""
+    daily_run_limit: int = 0
 
     @classmethod
     def from_env(cls, require_keys: bool = True) -> "Settings":
         load_dotenv(PROJECT_ROOT / ".env")
 
-        fallback = os.getenv("OPENROUTER_FALLBACK_MODEL")
+        fallback = _env("OPENROUTER_FALLBACK_MODEL") if os.getenv("OPENROUTER_FALLBACK_MODEL") is not None else None
         settings = cls(
-            openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
-            model=os.getenv("OPENROUTER_MODEL", "").strip() or DEFAULT_MODEL,
+            openrouter_api_key=_env("OPENROUTER_API_KEY"),
+            model=_env("OPENROUTER_MODEL") or DEFAULT_MODEL,
             fallback_model=DEFAULT_FALLBACK_MODEL if fallback is None else (fallback.strip() or None),
-            adzuna_app_id=os.getenv("ADZUNA_APP_ID", "").strip(),
-            adzuna_app_key=os.getenv("ADZUNA_APP_KEY", "").strip(),
+            adzuna_app_id=_env("ADZUNA_APP_ID"),
+            adzuna_app_key=_env("ADZUNA_APP_KEY"),
+            admin_token=_env("ADMIN_TOKEN"),
+            allowed_origins=_env("ALLOWED_ORIGINS"),
+            daily_run_limit=_int("DAILY_RUN_LIMIT", 0, minimum=0),
             min_postings=_int("MIN_POSTINGS", 30, minimum=1),
             max_broaden_retries=_int("MAX_BROADEN_RETRIES", 2, minimum=0, maximum=2),
-            max_clarify_rounds=_int("MAX_CLARIFY_ROUNDS", 3, minimum=1, maximum=5),
+            max_clarify_rounds=_int("MAX_CLARIFY_ROUNDS", 5, minimum=1, maximum=8),
             search_call_budget=_int("SEARCH_CALL_BUDGET", 6, minimum=1, maximum=20),
             cache_ttl_hours=_int("ADZUNA_CACHE_TTL_HOURS", 24, minimum=0),
-            cache_only=os.getenv("ADZUNA_CACHE_ONLY", "").strip().lower() in ("1", "true", "yes"),
+            cache_only=_env("ADZUNA_CACHE_ONLY").lower() in ("1", "true", "yes"),
             analysis_batch_size=_int("ANALYSIS_BATCH_SIZE", 25, minimum=5, maximum=100),
         )
 
