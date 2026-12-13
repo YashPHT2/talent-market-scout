@@ -8,7 +8,7 @@ from langgraph.types import Command
 from scout.graph import UsageCounter, run_config
 from scout.state import ScoutContext
 
-MAX_PAUSES = 4
+MAX_PAUSES = 9
 
 
 @dataclass

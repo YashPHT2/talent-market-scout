@@ -103,6 +103,9 @@ def build_experiments(settings: Settings, judge: Optional[Any]):
             "replayed_searches": len(replay.hits) if replay else 0,
             "empty_searches": len(replay.misses) if replay else 0,
             "country": brief.country if brief else None,
+            "resolved": f"{getattr(state.get('request'), 'role', None)} | {getattr(state.get('request'), 'location', None)}",
+            "blocked": state.get("search_blocked"),
+            "assumptions": list(brief.run_notes.assumptions) if brief else [],
             "postings_fetched": len(state.get("postings", [])),
             "broaden_retries": state.get("attempt", 0),
             "search_log": [
@@ -160,16 +163,16 @@ async def main_async(args: argparse.Namespace) -> int:
     if args.suite in ("e2e", "all"):
         e2e = await run_suite(e2e_experiment, "scenarios", stamp, args.limit)
 
-    if args.suite == "live":
+    if args.suite in ("live", "stress"):
         if not (settings.adzuna_app_id and settings.adzuna_app_key):
             print("Setup problem: the live suite needs ADZUNA_APP_ID and ADZUNA_APP_KEY.", file=sys.stderr)
             return 2
-        e2e = await run_suite(live_experiment, "live", stamp, args.limit)
+        e2e = await run_suite(live_experiment, args.suite, stamp, args.limit)
 
     scores = aggregate(intake, e2e)
     calls = sum(r.get("adzuna_calls", 0) for r in e2e)
     meta = {
-        "adzuna_note": f"{calls} (live suite)" if args.suite == "live" else "0 (saved responses were replayed)",
+        "adzuna_note": f"{calls} ({args.suite} suite)" if args.suite in ("live", "stress") else "0 (saved responses were replayed)",
         "generated_at": now_iso(),
         "agent_model": settings.model,
         "judge_model": metrics.judge_model_name(settings),
@@ -206,7 +209,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals", description="Evaluate the Talent Market Scout agent")
     parser.add_argument(
         "--suite",
-        choices=("intake", "e2e", "all", "live"),
+        choices=("intake", "e2e", "all", "live", "stress"),
         default="all",
         help="Which suite to run (default: all). 'live' calls Adzuna for real and is never part of 'all'.",
     )

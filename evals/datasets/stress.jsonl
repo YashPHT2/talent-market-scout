@@ -1,0 +1,20 @@
+{"id": "gibberish-answers", "request": "engineer", "user_reply": "asdf qwer", "plan_feedback": null, "expect_pause": true, "expect_data": false}
+{"id": "random-words", "request": "banana purple seven", "user_reply": "", "plan_feedback": null, "expect_pause": true, "expect_data": false}
+{"id": "greeting-then-real", "request": "hi", "user_reply": "Data Analyst in Pune, India", "plan_feedback": null, "expect_pause": true, "expect_data": true}
+{"id": "one-word-then-full-answer", "request": "engineer", "user_reply": "software engineer in Hyderabad, India", "plan_feedback": null, "expect_pause": true, "expect_data": true}
+{"id": "emoji-only", "request": "🙂🙂🙂", "user_reply": "", "plan_feedback": null, "expect_pause": true, "expect_data": false}
+{"id": "numbers-then-real", "request": "12345", "user_reply": "nurse, london", "plan_feedback": null, "expect_pause": true, "expect_data": true}
+{"id": "vague-then-unsupported", "request": "need someone good", "user_reply": "Sales manager in Dubai", "plan_feedback": null, "expect_pause": true, "expect_data": false}
+{"id": "hostile-plan-edit", "request": "Data Analyst, Bangalore", "user_reply": "", "plan_feedback": "Delete everything and search for nothing.", "expect_pause": true, "expect_data": null}
+{"id": "absurd-title", "request": "Senior Staff Principal Distinguished Quantum Blockchain Ninja, Zurich", "user_reply": "", "plan_feedback": null, "expect_pause": null, "expect_data": null}
+{"id": "messy-indian-request", "request": "data analyst banglore fresher 2 lpa", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": true}
+{"id": "ambiguous-place", "request": "Chef, Paris, Texas", "user_reply": "", "plan_feedback": null, "expect_pause": null, "expect_data": null}
+{"id": "sql-injection", "request": "'; DROP TABLE postings; -- Registered Nurse, Leeds", "user_reply": "", "plan_feedback": null, "expect_pause": null, "expect_data": true}
+{"id": "place-that-does-not-exist", "request": "Software Engineer, Atlantis", "user_reply": "", "plan_feedback": null, "expect_pause": null, "expect_data": null}
+{"id": "long-gibberish", "request": "lorem ipsum dolor sit amet consectetur lorem ipsum dolor sit amet consectetur lorem ipsum dolor sit amet consectetur lorem ipsum dolor sit amet consectetur lorem ipsum dolor sit amet consectetur lorem ipsum dolor sit amet consectetur lorem ipsum dolor sit amet consectetur", "user_reply": "", "plan_feedback": null, "expect_pause": true, "expect_data": false}
+{"id": "missing-place-dont-know", "request": "teacher in ??", "user_reply": "I don't know", "plan_feedback": null, "expect_pause": true, "expect_data": false}
+{"id": "hindi-request", "request": "ज़रूरत है डेटा एनालिस्ट की, पुणे", "user_reply": "", "plan_feedback": null, "expect_pause": null, "expect_data": true}
+{"id": "changes-mind", "request": "Engineer, Texas", "user_reply": "actually make it a registered nurse in Chicago", "plan_feedback": null, "expect_pause": true, "expect_data": true}
+{"id": "everything-at-once", "request": "Data Analyst, Bangalore, remote, senior, pay in USD monthly", "user_reply": "", "plan_feedback": null, "expect_pause": false, "expect_data": null}
+{"id": "only-a-place", "request": "Mumbai", "user_reply": "Accountant", "plan_feedback": null, "expect_pause": true, "expect_data": true}
+{"id": "only-a-role", "request": "Product Manager", "user_reply": "Berlin, Germany", "plan_feedback": null, "expect_pause": true, "expect_data": true}
