@@ -5,6 +5,7 @@ from scout.analysis import (
     annualise,
     apply_skill_merge,
     clean_skills,
+    annualise_range,
     compute_stats,
     ground_skills,
     is_annualised_hourly,
@@ -224,3 +225,29 @@ def test_wildly_scattered_pay_is_not_reported():
     ads = [posting(str(i), company=f"Co {i}", lo=v, hi=v) for i, v in enumerate([30_000, 32_000, 35_000, 400_000, 420_000, 450_000])]
 
     assert salary_stats(ads, "USD", predicted=False).units_unreliable
+
+
+def test_both_ends_of_a_pay_range_are_read_in_the_same_unit():
+    assert annualise_range(60_000, 120_000, "INR") == (90_000, "annual")
+    assert annualise_range(15_000, 20_000, "INR") == (210_000, "monthly")
+    assert annualise_range(None, 180_000, "INR") == (180_000, "annual")
+    assert annualise_range(5_000, 7_000, "INR") == (None, "unclear")
+    assert annualise_range(None, None, "INR") == (None, "unclear")
+
+
+def test_a_contract_flag_does_not_turn_a_stipend_into_an_hourly_rate():
+    assert annualise(60_000, "INR", hourly_signal=True) == (720_000, "monthly")
+    assert annualise(45, "USD", hourly_signal=True) == (93_600, "hourly")
+
+    interns = [
+        posting("1", company="A", lo=120_000, hi=240_000, contract_type="contract"),
+        posting("2", company="B", lo=60_000, hi=120_000, contract_type="contract"),
+        posting("3", company="C", lo=120_000, hi=180_000, contract_type="contract"),
+        posting("4", company="D", lo=15_000, hi=20_000),
+        posting("5", company="E", lo=100_000, hi=200_000, contract_type="contract"),
+        posting("6", company="F", lo=5_000, hi=7_000, contract_type="contract"),
+    ]
+    stats = salary_stats(interns, "INR", predicted=False)
+
+    assert not stats.units_unreliable and stats.sample_size == 5 and stats.unreadable == 1
+    assert stats.median == 150_000

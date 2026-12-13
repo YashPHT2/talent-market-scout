@@ -138,7 +138,7 @@ def annualise(value: float, currency: str, hourly_signal: bool = False) -> Tuple
     floor = ANNUAL_FLOOR.get(currency, 10_000)
     if value >= floor:
         return value, "annual"
-    if hourly_signal and value * HOURS_PER_YEAR >= floor:
+    if hourly_signal and floor <= value * HOURS_PER_YEAR <= 20 * floor:
         return value * HOURS_PER_YEAR, "hourly"
     readings = [("monthly", 12, 20), ("hourly", HOURS_PER_YEAR, 12), ("thousands", 1_000, 20)]
     if currency == "INR":
@@ -147,6 +147,18 @@ def annualise(value: float, currency: str, hourly_signal: bool = False) -> Tuple
         if floor <= value * factor <= ceiling * floor:
             return value * factor, kind
     return None, "unclear"
+
+
+def annualise_range(low: Optional[float], high: Optional[float], currency: str, hourly_signal: bool = False) -> Tuple[Optional[float], str]:
+    values = [v for v in (low, high) if v]
+    if not values:
+        return None, "unclear"
+    top = max(values)
+    annual_top, kind = annualise(top, currency, hourly_signal)
+    if annual_top is None:
+        return None, "unclear"
+    factor = annual_top / top
+    return sum(v * factor for v in values) / len(values), kind
 
 
 def looks_hourly(posting: Posting) -> bool:
@@ -188,13 +200,13 @@ def salary_stats(postings: Sequence[Posting], currency: str, predicted: bool) ->
         if band in seen_bands:
             continue
         seen_bands.add(band)
-        read = [annualise(v, currency, looks_hourly(p)) for v in (p.salary_min, p.salary_max) if v]
-        if any(value is None for value, _ in read):
+        point, kind = annualise_range(p.salary_min, p.salary_max, currency, looks_hourly(p))
+        if point is None:
             unreadable += 1
             continue
-        kinds.update(kind for _, kind in read)
-        converted += any(kind != "annual" for _, kind in read)
-        points.append(sum(value for value, _ in read) / len(read))
+        kinds.add(kind)
+        converted += kind != "annual"
+        points.append(point)
         ids.append(p.id)
 
     basis = "adzuna_estimate" if predicted else "employer_listed"
@@ -265,7 +277,6 @@ def compute_stats(
     want_seniority: str = "any",
     want_work_mode: str = "any",
     lead_title: str = "",
-    widened_to: Optional[str] = None,
 ) -> MarketStats:
     now = now or datetime.now(timezone.utc)
     by_id = {a.posting_id: a for a in analyses}
@@ -302,7 +313,6 @@ def compute_stats(
         relevant_postings=len(relevant),
         skills_base=base,
         adzuna_total_matches=broadest_title_total(search_log, lead_title),
-        widened_to=widened_to,
         dated_postings=len(ages),
         posted_last_7_days=sum(1 for a in ages if a <= 7),
         median_age_days=round(statistics.median(ages), 1) if ages else None,
