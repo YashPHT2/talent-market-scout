@@ -33,8 +33,8 @@ export function RunPage() {
     <>
       <PageHead
         eyebrow="Market brief"
-        title={run.request}
-        sub={detail ? `${detail.brief.role} · ${detail.brief.location}` : 'Each step appears below as the agent works.'}
+        title={detail ? `${detail.brief.role} · ${detail.brief.location}` : run.request}
+        sub={detail ? `You asked: “${run.request}”` : 'Each step appears below as the agent works.'}
         right={
           <span className="status-badge">
             {run.status === 'running' && <LoaderCircle size={14} className="spin" />}

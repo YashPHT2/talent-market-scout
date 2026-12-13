@@ -1,7 +1,7 @@
-import { ExternalLink, FileBraces, FileText, Search, Sheet } from 'lucide-react'
+import { ExternalLink, FileBraces, FileText, Info, Search, Sheet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { api } from '../api'
-import { OUTLOOK_COLOUR, money, pct, perPeriod } from '../format'
+import { OUTLOOK_COLOUR, money, pct, perPeriod, shortDate } from '../format'
 import type { BriefDetail, CountShare, MarketBrief, PostingRow } from '../types'
 import { ConfidencePill } from './ui'
 
@@ -11,15 +11,21 @@ type Tab = (typeof TABS)[number]
 export function BriefView({ detail }: { detail: BriefDetail }) {
   const { brief } = detail
   const [tab, setTab] = useState<Tab>('Evidence')
+  const showFact = (id: string) => {
+    setTab('Evidence')
+    setTimeout(() => document.getElementById(`fact-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
+  }
   return (
     <div>
       <Metrics brief={brief} />
+      <Caveats brief={brief} />
       <div className="card">
         <div className="card-label">Summary</div>
         <div className="summary">{brief.summary}</div>
       </div>
+      <Asked brief={brief} />
       <div className="cols">
-        <Insights brief={brief} />
+        <Insights brief={brief} onFact={showFact} />
         <div>
           <Recommendations brief={brief} />
           <OutlookCard brief={brief} />
@@ -36,7 +42,7 @@ export function BriefView({ detail }: { detail: BriefDetail }) {
       {tab === 'Evidence' && <EvidenceList brief={brief} />}
       {tab === 'Skills' && <Bars title={`Most requested skills · ${brief.stats.skills_base} analysed postings`} items={brief.stats.top_skills} base={brief.stats.skills_base} note="Counted once per posting. Adzuna cuts ads to 500 characters, so these shares are lower bounds." />}
       {tab === 'Employers' && <Bars title={`Most active employers · ${brief.stats.distinct_employers} hiring`} items={brief.stats.top_employers} base={brief.stats.relevant_postings} note="Spelling variants of the same company (Oracle, Oracle Corporation) are merged." />}
-      {tab === 'Postings' && <Postings rows={detail.postings} />}
+      {tab === 'Postings' && <Postings rows={detail.postings} currency={brief.currency} />}
       {tab === 'Run notes' && <RunNotes brief={brief} />}
 
       <div className="section-head" style={{ marginTop: 34 }}>
@@ -90,7 +96,56 @@ function Metrics({ brief }: { brief: MarketBrief }) {
   )
 }
 
-function Insights({ brief }: { brief: MarketBrief }) {
+function Caveats({ brief }: { brief: MarketBrief }) {
+  const s = brief.stats
+  const n = brief.run_notes
+  const broadened = n.events.filter((e) => e.startsWith('Broadening retry')).length
+  const notes: string[] = []
+  if (s.relevant_postings > 0 && s.relevant_postings < 30) {
+    notes.push(`Only ${s.relevant_postings} relevant postings were found, so treat these findings as early signals.`)
+  }
+  if (broadened > 0 && s.relevant_postings > 0) {
+    notes.push(`The search was broadened ${broadened === 1 ? 'once' : 'twice'} (more titles, a longer date window). The location was not changed.`)
+  }
+  if (n.fact_check.length > 0) {
+    notes.push(`${n.fact_check.length} part${n.fact_check.length === 1 ? '' : 's'} of the written text failed the fact check and ${n.fact_check.length === 1 ? 'was' : 'were'} removed.`)
+  }
+  if (!notes.length) return null
+  return (
+    <div className="caveat">
+      <Info size={16} />
+      <div>{notes.map((x) => <div key={x}>{x}</div>)}</div>
+    </div>
+  )
+}
+
+function Asked({ brief }: { brief: MarketBrief }) {
+  const n = brief.run_notes
+  if (!n.questions_asked.length && !n.assumptions.length && !n.preferences_used.length) return null
+  return (
+    <div className="card">
+      <div className="card-label">What was asked and assumed</div>
+      {n.questions_asked.length > 0 && (
+        <div className="asked">
+          {n.questions_asked.map((q, i) => (
+            <div className="asked-row" key={i}>
+              <span className="muted">{q.question}</span>
+              <span>{q.answer}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {(n.assumptions.length > 0 || n.preferences_used.length > 0) && (
+        <ul className="bullets">
+          {n.assumptions.map((a, i) => <li key={`a${i}`}>{a}</li>)}
+          {n.preferences_used.map((a, i) => <li key={`p${i}`}>{a}</li>)}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function Insights({ brief, onFact }: { brief: MarketBrief; onFact: (id: string) => void }) {
   return (
     <div className="card">
       <div className="card-label">Insights</div>
@@ -98,7 +153,13 @@ function Insights({ brief }: { brief: MarketBrief }) {
         <div className="insight" key={i}>
           <ConfidencePill level={ins.confidence} /> <span className="tag">{ins.topic.replace('_', ' ')}</span>
           <div className="insight-text">{ins.finding}</div>
-          <div className="insight-meta">{ins.postings_behind} postings · {ins.evidence_ids.join(', ')} · {ins.confidence_reason}</div>
+          <div className="insight-meta">
+            {ins.postings_behind} postings
+            {ins.evidence_ids.map((id) => (
+              <button key={id} type="button" className="fact-link" onClick={() => onFact(id)}>{id}</button>
+            ))}
+            {!ins.confidence_reason.startsWith('based on') && <span>{ins.confidence_reason}</span>}
+          </div>
         </div>
       ))}
     </div>
@@ -157,7 +218,7 @@ function EvidenceList({ brief }: { brief: MarketBrief }) {
     <div className="card">
       <div className="card-label">Facts computed from the postings · every insight cites these</div>
       {brief.evidence.map((f) => (
-        <div className="fact" key={f.id}>
+        <div className="fact" key={f.id} id={`fact-${f.id}`}>
           <span className="fact-id">{f.id}</span>
           <span><ConfidencePill level={f.confidence} /></span>
           <span>
@@ -172,14 +233,14 @@ function EvidenceList({ brief }: { brief: MarketBrief }) {
 
 function Bars({ title, items, base, note }: { title: string; items: CountShare[]; base: number; note: string }) {
   if (!items.length) return <div className="card note">Nothing to show.</div>
-  const top = Math.max(...items.map((i) => i.count))
   return (
     <div className="card">
       <div className="card-label">{title}</div>
+      <div className="note" style={{ marginBottom: 10 }}>Bar length is the share of all {base} postings.</div>
       {items.map((i) => (
         <div className="bar" key={i.name}>
           <span>{i.name}</span>
-          <div className="track"><div className="fill" style={{ width: `${(100 * i.count) / top}%` }} /></div>
+          <div className="track"><div className="fill" style={{ width: `${base ? Math.min(100, (100 * i.count) / base) : 0}%` }} /></div>
           <span className="muted">{i.count} · {pct(i.count, base)}%</span>
         </div>
       ))}
@@ -188,7 +249,7 @@ function Bars({ title, items, base, note }: { title: string; items: CountShare[]
   )
 }
 
-function Postings({ rows }: { rows: PostingRow[] }) {
+function Postings({ rows, currency }: { rows: PostingRow[]; currency: string }) {
   const [query, setQuery] = useState('')
   const [relevantOnly, setRelevantOnly] = useState(true)
   const shown = useMemo(() => {
@@ -216,9 +277,9 @@ function Postings({ rows }: { rows: PostingRow[] }) {
               <tr key={r.id} className={r.relevant === 'no' ? 'irrelevant' : ''}>
                 <td>{r.title}<div className="row-sub">{r.location}</div></td>
                 <td>{r.company}</td>
-                <td className="muted">{r.created}</td>
-                <td className="muted">{r.seniority}</td>
-                <td>{salaryCell(r)}</td>
+                <td className="muted nowrap">{r.created ? shortDate(r.created) : '—'}</td>
+                <td className="muted">{r.seniority && r.seniority !== 'unknown' ? r.seniority : '—'}</td>
+                <td className="nowrap">{salaryCell(r, currency)}</td>
                 <td className="muted">{r.skills}</td>
                 <td>{r.url && <a className="link" href={r.url} target="_blank" rel="noreferrer">open <ExternalLink size={13} /></a>}</td>
               </tr>
@@ -230,14 +291,14 @@ function Postings({ rows }: { rows: PostingRow[] }) {
   )
 }
 
-function salaryCell(r: PostingRow) {
+function salaryCell(r: PostingRow, currency: string) {
   if (!r.salary_source) return <span className="faint">—</span>
   const lo = Number(r.salary_min) || null
   const hi = Number(r.salary_max) || null
   const label = r.salary_source.startsWith('adzuna') ? 'estimate' : r.salary_source.includes('hourly') ? 'hourly rate' : 'listed'
   return (
     <span>
-      {lo ? Math.round(lo).toLocaleString('en') : ''}{hi && hi !== lo ? `–${Math.round(hi).toLocaleString('en')}` : ''}
+      {lo ? money(lo, currency) : ''}{hi && hi !== lo ? `${lo ? ' – ' : ''}${money(hi, currency)}` : ''}
       <div className="row-sub">{label}</div>
     </span>
   )
