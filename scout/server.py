@@ -8,7 +8,7 @@ from typing import List, Optional
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="python serve.py", description="Talent Market Scout web app")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=int(os.getenv("PORT", "8000")))
     parser.add_argument("--offline", action="store_true", help="Serve Adzuna searches from the local cache only.")
     args = parser.parse_args(argv)
 

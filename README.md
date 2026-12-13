@@ -82,7 +82,7 @@ parallel batches merge: `analyses` uses `operator.add`.
 - **The model sees summaries; state holds the data.** `search_jobs` returns `content_and_artifact`. The model gets one line per search ("Adzuna has 398 matching ads; page 1 returned 50… 45 new unique"), while the full postings go straight into state. This keeps the context small, and the model cannot alter the data.
 - **The model controls the search terms, not the country.** `country` is an `InjectedToolArg`, filled in from the clarified request.
 - **Redundant variants are dropped.** Adzuna matches ads that contain all the keywords, so "Business Data Analyst" only finds a subset of "Data Analyst". The plan drops such variants. Fetching the next page of the broader search is a fairer sample.
-- **Bounded loops.** The clarification rounds (3), the Adzuna calls per attempt (6) and the broadening retries (2) are all capped. Every tool call gets an answer, even when it is skipped. If the model makes no search at all, a fallback searches each title variant once.
+- **Bounded loops.** The clarification rounds (5), the Adzuna calls per attempt (6) and the broadening retries (2) are all capped. Every tool call gets an answer, even when it is skipped. If the model makes no search at all, a fallback searches each title variant once.
 
 **Analysis**
 - **Relevance.** The LLM marks ads that only matched the keywords (e.g. "Analyst, Data Management" for a Data Analyst search). They are left out of every number.
@@ -110,7 +110,8 @@ parallel batches merge: `analyses` uses `operator.add`.
   - senior skew → +1
 
   0–1 points is Favourable, 2–3 Competitive, 4+ Hard to fill. The brief lists the signals and says plainly that Adzuna has no candidate-supply data.
-- **The location comes from the user and stays put.** The agent never chooses a place the user did not name. If none is given it asks, and if the user still names none it stops and says so instead of guessing. A wide area the user will not narrow ("Texas") is searched as written. Broadening widens titles and the date window, never the location, because a brief about a different area does not answer the question.
+- **The role and the location come from the user.** The agent never chooses a place or a job the user did not name. If either is missing it asks, up to 5 rounds, and if the user still gives none it stops and says so instead of guessing. A question that has been answered is not asked again: once the role and place are known, the request is taken as written.
+- **The location stays put.** A wide area the user will not narrow ("Texas") is searched as written. Broadening widens titles and the date window, never the location, because a brief about a different area does not answer the question.
 - **Pay in odd units.** Adzuna mostly returns annual pay, but some ads give monthly figures, hourly rates, or thousands ("170"). Each is read the one way that gives a plausible salary. A figure with no plausible reading is left out rather than guessed, and a market where most pay is like that gets no pay band, with the reason stated as a fact.
 - **Fact check.** Two exact rules run on the LLM's prose. Every number must appear in the facts, and a percentage about only some postings (such as the ads that state a level) must say how many postings it covers. If a part breaks a rule, the model is told exactly what to fix and gets one retry. After that, the offending parts are removed and computed text takes their place, logged in the run notes.
 - **Skills must be in the ad.** A skill the model lists is kept only if the ad's own text names it (allowing for spacing, known aliases and word order). The rest are dropped and counted in the run notes.
@@ -172,6 +173,44 @@ Pages:
 - **How it works:** the graph, drawn with Mermaid.
 
 There are dark and light themes. If a browser disconnects mid-run, the run can be continued from its last checkpoint.
+
+## Deploy
+
+The backend runs on Render and the frontend on Vercel. Both deploy from this repository.
+
+**Backend (Render)**
+
+1. In Render, create a new **Blueprint** from this repository. It reads `render.yaml` and builds the `Dockerfile`.
+2. Set the environment values it asks for: `OPENROUTER_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, an `ADMIN_TOKEN`
+   of your choice, and `ALLOWED_ORIGINS` (the Vercel address, added after the next step).
+3. Check `https://<your-service>.onrender.com/api/health` returns `{"status": "ok"}`.
+
+**Frontend (Vercel)**
+
+1. Import the repository in Vercel and set the **root directory** to `frontend`.
+2. Add the environment variable `VITE_API_BASE` with the Render address, for example `https://<your-service>.onrender.com`.
+3. Deploy, then put the Vercel address into `ALLOWED_ORIGINS` on Render.
+
+The Docker image also contains the built frontend, so the Render address alone serves the whole app if you
+prefer a single host.
+
+**Keeping it awake.** Render's free tier sleeps after 15 minutes without traffic. An uptime monitor that
+requests `/api/health` every 5 to 10 minutes keeps it running.
+
+**Things to know about a hosted demo**
+
+- Every run spends OpenRouter credit. `DAILY_RUN_LIMIT` caps new runs per day (40 in `render.yaml`), and a
+  separate OpenRouter key with its own credit limit caps the cost.
+- The free tier's disk is wiped on every deploy and restart, so saved briefs, paused runs and the visit log
+  start empty again. The two sample briefs are in the repository and always appear.
+- Each browser gets its own random visitor ID, so one visitor's remembered preferences never reach another.
+
+## Admin page
+
+`/admin` shows who opened the app and what they asked: visitors, page views, every run with its questions and
+answers, the outcome and a link to the brief. It is not linked from the app, it needs the `ADMIN_TOKEN`
+password, and without that value set the page's data endpoint does not exist. Visitors are per-browser IDs and
+network addresses are stored only as a scrambled value. The app tells visitors that demo usage is logged.
 
 ## Setup
 
@@ -239,7 +278,7 @@ python -m pytest                     # agent and API
 cd frontend && npm run typecheck     # frontend types
 ```
 
-There are 119 tests. They run the real graph, HTTP API, Adzuna client and computations against a scripted
+There are 127 tests. They run the real graph, HTTP API, Adzuna client and computations against a scripted
 LLM and a fake Adzuna server, so they need no network or keys. They cover:
 - streamed runs, and pause/resume over HTTP
 - both pauses, and vague answers
@@ -271,6 +310,7 @@ python -m evals --suite intake         # one suite
 python -m evals --no-judge             # exact checks only, no judge model
 python -m evals --save-baseline        # keep these scores as the baseline to compare against
 python -m evals --suite live           # 20 scenarios against the real Adzuna API (uses quota)
+python -m evals --suite stress         # 20 odd and hostile inputs, also on the real API
 ```
 
 It uses no Adzuna quota: `evals/replay.py` swaps the Adzuna client's HTTP transport for one that
@@ -366,6 +406,17 @@ That found four defects, all now fixed and covered by tests:
 | Singapore pay showed a median of S$1,007k with a 52x spread, and Auckland a band up to NZ$1,090k: figures in a unit that cannot be told. | A figure with no plausible reading is left out and counted. When most of a market's pay is like that, or the result is wildly spread, no pay band is given and the brief says why. |
 | "Adzuna reports 4 ads" beside "30 relevant postings", after a broadened search. | The ad count now comes from the latest search attempt, so it matches the postings in the brief. |
 | A request for Bangalore was answered with ads from all over India: broadening widened the location, so the brief described a different market. | Broadening can no longer change the location. A thin market now gives a smaller brief about the right place, with lower confidence tags. |
+
+### Stress suite: 20 odd and hostile inputs
+
+`python -m evals --suite stress` runs `evals/datasets/stress.jsonl` through the whole agent with a scripted
+user: random words, emoji only, a made-up job title, a place that does not exist, gibberish answers to every
+question, SQL-like text, a request in Hindi, a user who changes their mind mid-way, and a plan edit that says
+"delete everything". Every run must finish with a valid brief and pass the exact checks.
+
+The first run finished 20 of 20 without a crash, and showed three behaviours that were then fixed: the same
+question asked up to three times ("which kind of nurse?"), a made-up title searched instead of stopped, and
+the hostile plan edit wiping the search plan.
 
 The web app was tested on live data as well: a request with both pauses, an edited plan and two broadening
 retries ran to a brief in the browser; four runs started at once all completed or paused correctly; and the
