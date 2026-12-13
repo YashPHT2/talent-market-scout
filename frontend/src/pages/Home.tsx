@@ -1,10 +1,9 @@
-import { ArrowRight, ArrowUpRight, Search, ShieldCheck } from 'lucide-react'
+import { ArrowRight, FileText, Layers, MessageSquare, Plus, Search } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { BriefCards, OutlookBadge, payLabel } from '../components/BriefCards'
+import { BriefsTable } from '../components/BriefsTable'
 import { Empty, SectionHead } from '../components/ui'
-import { shortDate } from '../format'
 import { useRun } from '../run'
 import { useSettings } from '../settings'
 import type { BriefSummary } from '../types'
@@ -12,10 +11,10 @@ import type { BriefSummary } from '../types'
 const EXAMPLES = ['Data Analyst, Bangalore', 'Engineer, Texas', 'Data Analyst, Bangalore, monthly pay']
 
 const FLOW = [
-  { n: '01', t: 'Clarify', d: 'A vague request gets one to three questions. The run pauses until you answer.' },
-  { n: '02', t: 'Search', d: 'The model chooses Adzuna searches within a call budget, and broadens them if too few ads come back.' },
-  { n: '03', t: 'Analyse', d: 'Batches of ads are read in parallel. Python computes every count, median and share.' },
-  { n: '04', t: 'Brief', d: 'Findings cite numbered facts with confidence levels, and come with a hiring outlook.' },
+  { icon: MessageSquare, label: 'Clarify', t: 'Asks before it searches.', d: 'A vague request gets one to three questions. The run pauses until you answer.' },
+  { icon: Search, label: 'Search', t: 'Finds the real ads.', d: 'The model chooses Adzuna searches within a call budget, and broadens them if too few come back.' },
+  { icon: Layers, label: 'Analyse', t: 'Reads every posting.', d: 'Batches of ads are read in parallel. Python computes every count, median and share.' },
+  { icon: FileText, label: 'Brief', t: 'Shows its evidence.', d: 'Findings cite numbered facts with confidence levels, and come with a hiring outlook.' },
 ]
 
 export function Home() {
@@ -45,79 +44,66 @@ export function Home() {
     e.preventDefault()
     research(text)
   }
-
-  const latest = briefs?.[0]
+  const focusAsk = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    input.current?.focus()
+  }
 
   return (
     <>
-      <section className="intro">
-        <div>
-          <span className="kicker"><ShieldCheck size={15} /> Evidence-backed hiring research</span>
-          <h1 className="display">Hiring market briefs, built from <em>live job ads</em>.</h1>
-          <p className="lede">
-            Name a role and a place. The agent asks what it needs, gathers real postings, and returns pay, skills,
-            demand and a hiring outlook, with every number traced to the ads behind it.
-          </p>
-          <form className="askbox" onSubmit={submit}>
-            <div className="field">
-              <Search size={18} />
-              <input ref={input} className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Role and location, e.g. Data Analyst, Bangalore" aria-label="Hiring request" />
-            </div>
-            <button className="btn primary lg" type="submit" disabled={!text.trim()}>
-              Research <ArrowRight size={17} />
-            </button>
-          </form>
-          <div className="examples">
-            <span className="label">Try:</span>
-            {EXAMPLES.map((e) => (
-              <button key={e} className="example" onClick={() => research(e)}>{e}</button>
-            ))}
+      <section className="hero">
+        <h1 className="display">Know the market before you hire.</h1>
+        <p className="lede">Name a role and a place. Get pay, skills, demand and a hiring outlook, traced to real job ads.</p>
+        <form className="askbox" onSubmit={submit}>
+          <div className="field">
+            <Search size={18} />
+            <input ref={input} className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Role and location, e.g. Data Analyst, Bangalore" aria-label="Hiring request" />
           </div>
-          {settings.reviewPlan && <div className="note-line">Plan review is on: you approve the search before any ad is fetched.</div>}
+          <button className="btn primary lg" type="submit" disabled={!text.trim()}>
+            Research <ArrowRight size={17} />
+          </button>
+        </form>
+        <div className="examples">
+          <span className="label">Try</span>
+          {EXAMPLES.map((e) => (
+            <button key={e} className="example" onClick={() => research(e)}>{e}</button>
+          ))}
         </div>
-
-        {latest ? (
-          <div className="preview">
-            <div className="preview-top">
-              <span>Latest brief · {shortDate(latest.created)}</span>
-              <OutlookBadge rating={latest.outlook} />
-            </div>
-            <h3 className="display">{latest.role}, {latest.location}</h3>
-            <div className="note">{latest.country_name}</div>
-            <div className="stat3">
-              <div className="stat"><div className="stat-k">Relevant postings</div><div className="stat-v display">{latest.relevant_postings}</div></div>
-              <div className="stat"><div className="stat-k">Median pay</div><div className="stat-v display">{payLabel(latest)}</div></div>
-              <div className="stat"><div className="stat-k">Employers</div><div className="stat-v display">{latest.employers}</div></div>
-            </div>
-            {latest.top_skills.length > 0 && (
-              <div className="chips" style={{ marginBottom: 18 }}>
-                {latest.top_skills.map((s) => <span key={s} className="skill">{s}</span>)}
-              </div>
-            )}
-            <button className="link" onClick={() => navigate(`/briefs/${latest.id}`)}>Open this brief <ArrowUpRight size={15} /></button>
-          </div>
-        ) : (
-          <div className="preview">
-            {briefs === null ? <div className="note">Loading…</div> : <Empty title="No briefs yet" sub="Your first brief will appear here." />}
-          </div>
-        )}
+        {settings.reviewPlan && <div className="note-line">Plan review is on: you approve the search before any ad is fetched.</div>}
       </section>
 
       <SectionHead
         title="Recent briefs"
-        sub="Open one to see its evidence, postings and run notes."
-        right={<button className="link" onClick={() => navigate('/briefs')}>View all <ArrowRight size={14} /></button>}
+        sub="Your saved briefs."
+        right={
+          <>
+            <button className="btn" onClick={() => navigate('/briefs')}>All briefs</button>
+            <button className="btn primary" onClick={focusAsk}>New brief <Plus size={16} /></button>
+          </>
+        }
       />
-      {briefs && briefs.length > 0 ? <BriefCards briefs={briefs.slice(0, 6)} /> : <div className="card"><Empty title="No briefs yet" sub="Run your first one above." /></div>}
+      <BriefsTable
+        briefs={(briefs ?? []).slice(0, 5)}
+        loading={briefs === null}
+        empty={<Empty title="No briefs yet" sub="Your briefs will appear here." action={<button className="btn primary" onClick={focusAsk}>New brief <Plus size={16} /></button>} />}
+      />
 
-      <SectionHead title="How a brief is made" sub="Four steps, each one a part of the agent's graph." right={<button className="link" onClick={() => navigate('/how')}>See the graph <ArrowRight size={14} /></button>} />
-      <div className="flow">
-        {FLOW.map((f) => (
-          <div className="flow-step" key={f.n}>
-            <div className="flow-num">{f.n}</div>
-            <div className="flow-title">{f.t}</div>
-            <div className="flow-text">{f.d}</div>
-          </div>
+      <SectionHead
+        title="How a brief is made"
+        sub="Four steps, each one a part of the agent's graph."
+        right={<button className="link" onClick={() => navigate('/how')}>See the graph <ArrowRight size={14} /></button>}
+      />
+      <div className="tcards">
+        {FLOW.map(({ icon: Icon, label, t, d }) => (
+          <button className="tcard" key={label} onClick={() => navigate('/how')}>
+            <div className="tcard-top">
+              <span className="tcard-icon"><Icon size={17} strokeWidth={1.8} /></span>
+              <span className="tcard-label">{label}</span>
+              <ArrowRight size={15} className="tcard-arrow" />
+            </div>
+            <div className="tcard-title">{t}</div>
+            <div className="tcard-text">{d}</div>
+          </button>
         ))}
       </div>
     </>

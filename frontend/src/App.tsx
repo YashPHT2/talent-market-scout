@@ -1,5 +1,5 @@
-import { Menu } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Menu, Search } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api } from './api'
 import { Sidebar } from './components/Sidebar'
@@ -24,17 +24,21 @@ function Shell() {
     api.config().then(setConfig).catch(() => setConfig(null))
   }, [])
 
+  const newBrief = useCallback(() => {
+    navigate('/')
+    setTimeout(() => window.dispatchEvent(new Event('focus-ask')), 50)
+  }, [navigate])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        navigate('/')
-        setTimeout(() => window.dispatchEvent(new Event('focus-ask')), 50)
+        newBrief()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [navigate])
+  }, [newBrief])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -50,6 +54,13 @@ function Shell() {
           <button className="icon-btn" onClick={() => setNavOpen(true)} aria-label="Open navigation"><Menu size={18} /></button>
           <Logo />
           <span className="logo-name">Talent Scout</span>
+        </div>
+        <div className="topbar">
+          <button type="button" className="searchbtn" onClick={newBrief}>
+            <Search size={16} />
+            <span>New brief</span>
+            <kbd>Ctrl K</kbd>
+          </button>
         </div>
         <main className="container">
           <Routes>

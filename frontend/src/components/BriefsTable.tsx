@@ -1,11 +1,12 @@
 import { ChevronRight } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { shortDate } from '../format'
 import type { BriefSummary } from '../types'
 import { OutlookBadge, payLabel } from './BriefCards'
 import { Empty } from './ui'
 
-export function BriefsTable({ briefs, loading }: { briefs: BriefSummary[]; loading?: boolean }) {
+export function BriefsTable({ briefs, loading, empty }: { briefs: BriefSummary[]; loading?: boolean; empty?: ReactNode }) {
   const navigate = useNavigate()
   return (
     <div className="table">
@@ -20,7 +21,7 @@ export function BriefsTable({ briefs, loading }: { briefs: BriefSummary[]; loadi
       {loading ? (
         <div className="empty muted">Loading…</div>
       ) : briefs.length === 0 ? (
-        <Empty title="No briefs match" sub="Run a brief from the Research page." />
+        (empty ?? <Empty title="No briefs match" sub="Run a brief from the Research page." />)
       ) : (
         <div className="table-body">
           {briefs.map((b) => (

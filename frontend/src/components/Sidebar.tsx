@@ -1,4 +1,4 @@
-import { Brain, FolderOpen, Moon, Radar, Search, Sun, Workflow } from 'lucide-react'
+import { Brain, Database, FolderOpen, ListChecks, Moon, Radar, Search, Sun, Workflow } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useRun } from '../run'
@@ -18,6 +18,7 @@ export function Sidebar({ config, onNavigate }: { config: AppConfig | null; onNa
   const run = useRun()
   const settings = useSettings()
   const [editing, setEditing] = useState(false)
+  const dark = settings.theme === 'dark'
 
   return (
     <aside className="sidebar">
@@ -25,11 +26,10 @@ export function Sidebar({ config, onNavigate }: { config: AppConfig | null; onNa
         <Logo />
         <span>
           <span className="logo-name">Talent Scout</span>
-          <span className="logo-sub">Market briefs</span>
+          <span className="logo-sub">Workspace</span>
         </span>
       </NavLink>
 
-      <div className="side-label">Workspace</div>
       <nav className="side-nav">
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink
@@ -39,17 +39,17 @@ export function Sidebar({ config, onNavigate }: { config: AppConfig | null; onNa
             onClick={onNavigate}
             className={({ isActive }) => `${isActive ? 'active' : ''} ${to === '/run' && run.status === 'idle' ? 'disabled' : ''}`}
           >
-            <Icon size={18} strokeWidth={1.9} />
-            {label}
+            <Icon size={18} strokeWidth={1.8} />
+            <span>{label}</span>
             {to === '/run' && ['running', 'paused', 'done'].includes(run.status) && <span className={`live ${run.status}`} />}
           </NavLink>
         ))}
       </nav>
 
       <div className="side-bottom">
-        <div className="side-label">Settings</div>
         {config && (
           <div className="side-row" title={config.offline ? 'ADZUNA_CACHE_ONLY is on: no Adzuna calls are made' : 'Searches call the Adzuna API'}>
+            <Database size={18} strokeWidth={1.8} />
             <span>Job data</span>
             <span className="mode">
               <span className="dot" style={{ background: config.offline ? 'var(--warn)' : 'var(--good)' }} />
@@ -58,12 +58,13 @@ export function Sidebar({ config, onNavigate }: { config: AppConfig | null; onNa
           </div>
         )}
         <label className="side-row">
-          <span>Review the plan first</span>
+          <ListChecks size={18} strokeWidth={1.8} />
+          <span>Review plan first</span>
           <Switch on={settings.reviewPlan} onChange={(reviewPlan) => settings.update({ reviewPlan })} label="Review the search plan before searching" />
         </label>
-        <button type="button" className="side-row side-button" onClick={() => settings.update({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}>
-          <span>{settings.theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
-          {settings.theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+        <button type="button" className="side-row side-button" onClick={() => settings.update({ theme: dark ? 'light' : 'dark' })}>
+          {dark ? <Sun size={18} strokeWidth={1.8} /> : <Moon size={18} strokeWidth={1.8} />}
+          <span>{dark ? 'Light theme' : 'Dark theme'}</span>
         </button>
 
         <div className="side-user" onClick={() => setEditing(true)} title="Preferences are remembered per user">
@@ -83,7 +84,7 @@ export function Sidebar({ config, onNavigate }: { config: AppConfig | null; onNa
           ) : (
             <span>
               <span className="side-user-name">{settings.userId}</span>
-              <span className="side-user-sub">click to switch user</span>
+              <span className="side-user-sub">switch user</span>
             </span>
           )}
         </div>
